@@ -1,0 +1,79 @@
+# AGENTS.md
+
+Instructions for coding agents. People start with [README.md](README.md).
+
+nyaawn is a Mac app that puts a pixel-art cat at the bottom of the screen for each Claude Code session.
+[docs/design.md](docs/design.md) holds the decisions so far and their reasons, how the app works, what is not yet verified, and what to do next.
+Read it before you start.
+
+## Commands
+
+| Command | Use |
+|---|---|
+| `swift build -c release` | Build `.build/release/nyaawn`. The first build takes about 3 minutes, later ones a few seconds. |
+| `.build/release/nyaawn` | Start the app. It has no Dock icon. Stop it with Ctrl-C or `pkill -x nyaawn`. |
+| `.build/release/nyaawn demo` | Show cats for made-up sessions for about 70 seconds. Start the app first. |
+| `.build/release/nyaawn sheet out/sheet.png` | Draw every coat, part, and pose into one image. |
+| `.build/release/nyaawn snapshot out/snapshot.png` | Draw the strip at the bottom of the screen, with five made-up sessions. |
+| `.build/release/nyaawn hooks` | Print the hooks to add to `~/.claude/settings.json`. |
+| `scripts/i18n.sh` | Check that each Japanese translation is up to date with its English file. |
+
+There are no tests yet.
+To try the hook by hand, pipe an event into it and read the record:
+
+```sh
+echo '{"session_id":"test-1","cwd":"/tmp/x","hook_event_name":"UserPromptSubmit"}' | .build/release/nyaawn hook
+cat ~/Library/Application\ Support/nyaawn/sessions/test-1.json
+echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/nyaawn hook
+```
+
+## Where things go
+
+| Path | Content |
+|---|---|
+| `Sources/nyaawn/Sprites.swift` | The coats, parts, and poses of the cats, and how they are painted. |
+| `Sources/nyaawn/Stage.swift` | What each cat does, frame by frame. |
+| `Sources/nyaawn/Sessions.swift` | The hook, the session records, and the mapping from hook events to states. |
+| `Sources/nyaawn/App.swift` | The window and the frame timer. |
+| `Sources/nyaawn/Tools.swift` | `sheet`, `snapshot`, and `demo`. |
+| `docs/` | The design notes, and the images in the READMEs. |
+| `scripts/` | Checks of this repository. |
+| `out/` | Images that you draw while you work. Git ignores it. |
+
+## Rules
+
+- **Look at the art before the user does.** After any change to the art, draw `sheet` and `snapshot`, and look at the images yourself, at actual size (1 pixel = 3 pt) too. Then open them for the user with `open out/sheet.png`.
+- **Keep each directory's cat.** `lookFor` picks the coat and the parts from a hash of the working directory. A change to `allCoats` or to the order of the picks gives every user different cats. When a change does that, say so in the release notes.
+- **Never slow down a session.** Claude Code runs the hook on every tool call. Keep the hook to reading stdin and writing one file, register it with `"async": true`, and never print anything from it. Today it takes about 27 ms.
+- **Ask before you change `~/.claude/settings.json`.** It holds the user's settings for every session, not only for this repository.
+- Do not draw or name the cats after an existing work or character, such as Nyan Cat.
+- This repository is public. Keep personal information out of it: real names, email addresses other than GitHub's noreply addresses, and paths or files from your own machine.
+
+## Language
+
+- Code, comments, the text that the app prints or draws, and commit messages are in English.
+- Each document `foo.md` is in English and is the source. Its Japanese translation `foo.ja.md` sits next to it. Change both in the same commit, the English file first. When the Japanese text is up to date, run `scripts/i18n.sh stamp`, which records the hash of the English file in the last line of the translation.
+- Write the Japanese in the plain style (である), not the polite style (です・ます), and follow `.claude/skills/japanese-tech-writing/SKILL.md`. Keep identifiers, commands, and paths as they are. Use the terms in the table below, and add a term to it before you use a new one.
+- `CLAUDE.md` only imports this file, and files under `.claude/` are instructions for tools. Neither has a translation.
+- Talk with the user in Japanese.
+
+| English | Japanese |
+|---|---|
+| session | セッション |
+| coat | 毛色 |
+| part (of a cat: eyes, ears, collar, and so on) | 部品 |
+| pose | 姿勢 |
+| sprite sheet (`sheet`) | 絵の一覧 |
+| strip (at the bottom of the screen) | 帯 |
+| hook, hook event | hook、hook の出来事 |
+| record (of a session) | 記録 |
+| idle, working, waiting, done (states of a session) | 待機中、作業中、呼んでいる、終わった |
+| made-up session | 作り物のセッション |
+| translation (of a document) | 対訳 |
+| source (of a translation) | 原文 |
+
+## Commits and pushes
+
+- Write commit messages with an imperative subject line, and a body that says why.
+- Commit as ma-chisuke, with the GitHub noreply address. The local Git settings of this clone set both.
+- Push only after the user agrees.

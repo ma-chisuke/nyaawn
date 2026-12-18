@@ -1,0 +1,71 @@
+# nyaawn
+
+[日本語](README.ja.md)
+
+![Five pixel-art cats sit in a row at the bottom of a screen. One grooms, one sleeps, and one meows under a "!" bubble and a label that reads web-app.](docs/snapshot.png)
+
+nyaawn puts a pixel-art cat at the bottom of your Mac screen for each Claude Code session.
+Each cat acts out what its session is doing.
+
+The name is said like "nyaan": a cat's "nya" and a "yawn".
+When a session finishes its work, its cat stretches, yawns, and falls asleep.
+
+| The session | The cat |
+|---|---|
+| starts | walks in from the right edge and sits down |
+| is working | blinks, grooms, or paces a little |
+| asks for permission or for an answer | meows under a "!" bubble, with the name of the repository |
+| has a tool call that fails | bristles |
+| finishes a response | stretches, yawns, curls up, and sleeps |
+| ends | walks off to the right |
+
+A cat's coat and parts (eyes, ears, tail, collar, and more) come from the working directory, so a repository always gets the same cat.
+There are 24 coats.
+
+> [!NOTE]
+> nyaawn is at its first version. It has run with made-up sessions, but not yet with real Claude Code sessions.
+
+## Run it
+
+You need Swift 5.9 or later (the Xcode Command Line Tools are enough) and macOS 13 or later.
+
+```sh
+swift build -c release
+.build/release/nyaawn          # Start the app. It has no Dock icon.
+.build/release/nyaawn demo     # In another terminal: show cats for made-up sessions for about a minute.
+```
+
+To stop the app, press Ctrl-C in its terminal, or run `pkill -x nyaawn`.
+
+## Connect Claude Code
+
+`nyaawn hooks` prints the hooks to add to your Claude Code settings (`~/.claude/settings.json`).
+Once they are there, the events of every session reach the cats.
+
+```sh
+.build/release/nyaawn hooks
+```
+
+- Each hook runs `nyaawn hook`. It reads the event's JSON from stdin, writes a record for the session in `~/Library/Application Support/nyaawn/sessions/`, and prints nothing.
+- The hooks have `"async": true`, so Claude Code does not wait for them.
+- If a session ends without its end hook, for example because you closed its terminal, the app sees that the session's Claude Code process is gone and sends the cat home.
+
+## Check the art
+
+```sh
+.build/release/nyaawn sheet out/sheet.png        # Every coat, part, and pose
+.build/release/nyaawn snapshot out/snapshot.png  # The strip at the bottom of the screen
+```
+
+The cats are data in `Sources/nyaawn/Sprites.swift`: rows of characters, one character per pixel.
+
+## Not yet done
+
+- Clicking a cat to return to the terminal of its session
+- Displays other than the main one
+- An app bundle that starts at login
+- Writing the hooks into the settings file (today they are only printed)
+
+## License
+
+[MIT](LICENSE)

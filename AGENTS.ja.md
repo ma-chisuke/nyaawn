@@ -1,0 +1,81 @@
+# AGENTS.md
+
+コーディングエージェント向けの指示である。人は [README.ja.md](README.ja.md) から読む。
+
+nyaawn は、Claude Code のセッションごとに、画面の下にドット絵の猫を1匹ずつ出す Mac のアプリである。
+これまでに決まったこととその理由、アプリの仕組み、まだ確かめていないこと、次にやることは [docs/design.ja.md](docs/design.ja.md) にある。
+作業を始める前に読む。
+
+## コマンド
+
+| コマンド | 使いどころ |
+|---|---|
+| `swift build -c release` | `.build/release/nyaawn` をビルドする。初回は約3分、2回目からは数秒かかる。 |
+| `.build/release/nyaawn` | アプリを起動する。Dock にアイコンは出ない。Ctrl-C か `pkill -x nyaawn` で止める。 |
+| `.build/release/nyaawn demo` | 作り物のセッションで、約70秒、猫を出す。先にアプリを起動しておく。 |
+| `.build/release/nyaawn sheet out/sheet.png` | すべての毛色・部品・姿勢を1枚の画像に描く。 |
+| `.build/release/nyaawn snapshot out/snapshot.png` | 作り物の5つのセッションで、画面の下の帯を描く。 |
+| `.build/release/nyaawn hooks` | `~/.claude/settings.json` に足す hook を表示する。 |
+| `scripts/i18n.sh` | 日本語の対訳が、英語の原文に追いついているかを確かめる。 |
+
+テストはまだない。
+hook を手で試すときは、出来事を hook に流し込み、記録を読む。
+
+```sh
+echo '{"session_id":"test-1","cwd":"/tmp/x","hook_event_name":"UserPromptSubmit"}' | .build/release/nyaawn hook
+cat ~/Library/Application\ Support/nyaawn/sessions/test-1.json
+echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/nyaawn hook
+```
+
+## 置き場所
+
+| パス | 中身 |
+|---|---|
+| `Sources/nyaawn/Sprites.swift` | 猫の毛色・部品・姿勢と、その塗り方。 |
+| `Sources/nyaawn/Stage.swift` | 猫それぞれが、コマごとに何をするか。 |
+| `Sources/nyaawn/Sessions.swift` | hook、セッションの記録、hook の出来事から状態への対応。 |
+| `Sources/nyaawn/App.swift` | 窓と、コマを進めるタイマー。 |
+| `Sources/nyaawn/Tools.swift` | `sheet`・`snapshot`・`demo`。 |
+| `docs/` | 設計のメモと、README に載せる画像。 |
+| `scripts/` | このリポジトリのチェック。 |
+| `out/` | 作業中に描いた画像。Git は無視する。 |
+
+## 決まり
+
+- **ユーザーより先に、自分で絵を見る。** 絵を変えたら `sheet` と `snapshot` を描き、画像を自分で見る。画面に出す大きさ（1ドット＝3pt）でも見る。そのあとで `open out/sheet.png` でユーザーに開く。
+- **ディレクトリごとの猫を変えない。** `lookFor` は、作業ディレクトリのハッシュから毛色と部品を選ぶ。`allCoats` や選ぶ順番を変えると、すべての利用者の猫が別の猫になる。そうなる変更をしたときは、リリースノートに書く。
+- **セッションを遅くしない。** Claude Code は、ツールを呼ぶたびに hook を実行する。hook は標準入力を読んでファイルを1つ書くだけにとどめ、`"async": true` で登録し、何も出力しない。いまは1回あたり約27ms かかる。
+- **`~/.claude/settings.json` を変える前に、ユーザーに聞く。** このファイルには、このリポジトリだけでなく、すべてのセッションの設定が入っている。
+- 既存の作品やキャラクター（Nyan Cat など）に似せた絵や名前にしない。
+- このリポジトリは公開している。個人情報を入れない。実名、GitHub の noreply 以外のメールアドレス、自分のマシンのパスやファイルがそれにあたる。
+
+## 言語
+
+- コード、コメント、アプリが表示したり描いたりする文字、コミットメッセージは英語で書く。
+- 文書 `foo.md` は英語で、これが原文である。日本語の対訳 `foo.ja.md` を同じ場所に置く。両方を同じコミットで変え、英語を先に書く。日本語が追いついたら `scripts/i18n.sh stamp` を実行する。対訳の最後の行に、英語のファイルのハッシュが記録される。
+- 日本語はである調で書き、です・ます調にしない。`.claude/skills/japanese-tech-writing/SKILL.md` に従う。識別子・コマンド・パスはそのまま残す。用語は下の表に合わせ、新しい用語は使う前に表に足す。
+- `CLAUDE.md` はこのファイルを読み込むだけで、`.claude/` の下のファイルは道具への指示である。どちらにも対訳はない。
+- ユーザーとは日本語で話す。
+
+| 英語 | 日本語 |
+|---|---|
+| session | セッション |
+| coat | 毛色 |
+| part (of a cat: eyes, ears, collar, and so on) | 部品 |
+| pose | 姿勢 |
+| sprite sheet (`sheet`) | 絵の一覧 |
+| strip (at the bottom of the screen) | 帯 |
+| hook, hook event | hook、hook の出来事 |
+| record (of a session) | 記録 |
+| idle, working, waiting, done (states of a session) | 待機中、作業中、呼んでいる、終わった |
+| made-up session | 作り物のセッション |
+| translation (of a document) | 対訳 |
+| source (of a translation) | 原文 |
+
+## コミットと push
+
+- コミットメッセージは、命令形の件名と、理由を書いた本文にする。
+- コミットの作成者は ma-chisuke で、メールアドレスは GitHub の noreply のものにする。このクローンのローカルの Git の設定で、どちらも設定してある。
+- push は、ユーザーの了承を得てからにする。
+
+<!-- i18n-source: AGENTS.md sha256:650a49f5e3926c8570e19bb1b3e6af5b397196a50bb8a2ba34025a5e752894a4 -->

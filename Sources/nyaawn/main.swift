@@ -1,0 +1,26 @@
+import Foundation
+
+let usage = """
+usage: nyaawn [command]
+
+  (none)            start the app (a cat appears for each Claude Code session)
+  hook              called by Claude Code hooks; reads the hook JSON from stdin
+  hooks             print the hooks settings to add to ~/.claude/settings.json
+  demo              show cats with fake sessions for about a minute (start the app first)
+  sheet <out.png>   draw all coats and poses into an image
+  snapshot <out.png> draw how the strip at the bottom of the screen looks
+"""
+
+let args = CommandLine.arguments
+switch args.count > 1 ? args[1] : "run" {
+case "run": runApp()
+case "hook": runHook()
+case "hooks": printHooks()
+case "demo": runDemo()
+case "sheet": makeSheet(args.count > 2 ? args[2] : "sheet.png")
+case "snapshot": makeSnapshot(args.count > 2 ? args[2] : "snapshot.png")
+case "-h", "--help", "help": print(usage)
+default:
+    print(usage)
+    exit(1)
+}

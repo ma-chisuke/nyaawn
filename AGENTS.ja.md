@@ -44,10 +44,10 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 
 - **ユーザーより先に、自分で絵を見る。** 絵を変えたら `sheet` と `snapshot` を描き、画像を自分で見る。画面に出す大きさ（1ドット＝3pt）でも見る。そのあとで `open out/sheet.png` でユーザーに開く。
 - **ディレクトリごとの猫を変えない。** `lookFor` は、作業ディレクトリのハッシュから毛色と部品を選ぶ。`allCoats` や選ぶ順番を変えると、すべての利用者の猫が別の猫になる。そうなる変更をしたときは、リリースノートに書く。
-- **セッションを遅くしない。** Claude Code は、ツールを呼ぶたびに hook を実行する。hook は標準入力を読んでファイルを1つ書くだけにとどめ、`"async": true` で登録し、何も出力しない。いまは1回あたり約27ms かかる。
+- **セッションを遅くしない。** Claude Code は、ツールを呼ぶたびに hook を実行する。hook は標準入力を読んでファイルを1つ書くだけにとどめ、`"async": true` で登録し、何も出力しない。いまは1回あたり約7ms かかる。
 - **`~/.claude/settings.json` を変える前に、ユーザーに聞く。** このファイルには、このリポジトリだけでなく、すべてのセッションの設定が入っている。
 - 既存の作品やキャラクター（Nyan Cat など）に似せた絵や名前にしない。
-- このリポジトリは公開している。個人情報を入れない。実名、GitHub の noreply 以外のメールアドレス、自分のマシンのパスやファイルがそれにあたる。
+- このリポジトリはいずれ公開する。個人情報を入れない。実名、GitHub の noreply 以外のメールアドレス、自分のマシンのパスやファイルがそれにあたる。
 
 ## 言語
 
@@ -69,6 +69,8 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | record (of a session) | 記録 |
 | idle, working, waiting, done (states of a session) | 待機中、作業中、呼んでいる、終わった |
 | made-up session | 作り物のセッション |
+| permission prompt | 許可の確認 |
+| permission mode | 許可のモード |
 | translation (of a document) | 対訳 |
 | source (of a translation) | 原文 |
 
@@ -78,4 +80,4 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - コミットの作成者は ma-chisuke で、メールアドレスは GitHub の noreply のものにする。このクローンのローカルの Git の設定で、どちらも設定してある。
 - push は、ユーザーの了承を得てからにする。
 
-<!-- i18n-source: AGENTS.md sha256:650a49f5e3926c8570e19bb1b3e6af5b397196a50bb8a2ba34025a5e752894a4 -->
+<!-- i18n-source: AGENTS.md sha256:b72f9e307bb5175c70de63d26adfd069bb63085d3944b0c8b4f19e3ef149e0fe -->

@@ -13,7 +13,7 @@ The number of cats tells how many sessions are running.
 Many projects on GitHub share the idea: pets that react to Claude Code, a pet for each session, and cats.
 All of them are small, and none has spread widely, so the idea alone does not set nyaawn apart.
 nyaawn aims to stand out by how well its cats are drawn and move, how easy it is to install, and how pleasant it is to use.
-It is open source from the start.
+It will be open source.
 
 ## Decisions
 
@@ -24,7 +24,7 @@ It is open source from the start.
 - **The stretch is a cat that sits up tall and yawns.** The owner found the first stretch odd. A bow with the rump raised came next, but at 16 pixels, seen from the front, it looked like a mound rather than a stretch.
 - **The same working directory always gets the same cat,** so that people can learn which cat belongs to which repository.
 - **The name is nyaawn** (2026-12-19). It is said like "nyaan" (ニャーン): a cat's "nya" and a "yawn", for the cat that stretches and yawns when its work is done. The owner chose it from about 40 candidates. No notable project on GitHub or Homebrew uses the name.
-- **Public from the start, under the MIT license.**
+- **Private until the app works well, then public again under the MIT license** (2026-12-19). The repository was public at first. The owner decided to make it private, to raise the quality first, and to check everything once before it goes public again.
 - **Documents in English, each with a Japanese translation next to it,** as in the owner's other projects. The rules are in [AGENTS.md](../AGENTS.md).
 
 ## How it works
@@ -57,7 +57,7 @@ The `flash` field of the record holds the time of the failure, so the app can te
 The hook events and their fields were checked against the [hooks reference](https://code.claude.com/docs/en/hooks) on 2026-12-19.
 On macOS, Claude Code runs a hook command with `sh -c`.
 
-A session can end without `SessionEnd`, for example when its terminal is closed.
+A session can end without `SessionEnd`, for example when its process is killed.
 For that case, the hook stores in the record the ID of the Claude Code process that ran it: `ownerPID` walks up from the hook's parent process and skips shells.
 The app removes a record when that process is gone, or when the record has not changed for 12 hours.
 
@@ -75,18 +75,35 @@ The app removes a record when that process is gone, or when the record has not c
 - Which agents to support: Claude Code only, or Codex and others too.
 - How to ship the app: an app bundle, a Homebrew cask, or both, and how to start it at login.
 - How to install the hooks. Today `nyaawn hooks` only prints them. A command such as `nyaawn install` could write them into the settings file.
+- Whether to register `SubagentStart` and `Elicitation`. The hook maps both to a state, but `nyaawn hooks` does not print them, so they never arrive.
+
+## Verified in real sessions
+
+These were checked on 2026-12-19 with Claude Code 2.1.353.
+Two test sessions were driven through a terminal, one in the auto permission mode and one in the default mode, and a second hook logged every event next to the record.
+
+- **The events arrive, and the record follows them in order.** After each of the 32 events, the record held the state of that event. The closest pair was `PreToolUse` and `PermissionRequest`, 30 to 190 ms apart. One run of the hook takes about 7 ms. Two hooks that were started by hand 0 to 80 ms apart, 240 times, never left the older state.
+- **A permission prompt** sends `PermissionRequest` at once, and the `permission_prompt` notification about 6 seconds later. In the auto permission mode no prompt appeared, and neither event arrived.
+- **`AskUserQuestion`** sends `PreToolUse` and then `PermissionRequest`.
+- **`Interrupt`** arrives when the user presses Esc while a tool runs, and when the user rejects a permission prompt with Esc. `PostToolUseFailure` does not follow for the tool that was interrupted.
+- **`idle_prompt`** arrived 10 seconds after one `Stop`, and did not arrive within 13 seconds after another. It leaves the state as it is, so the cat stays asleep.
+- **A failing command** sends `PostToolUseFailure`, and the record gets its `flash`.
+- **Closing the terminal sends `SessionEnd`,** and the record was gone 0.4 seconds later. After `kill -9` no `SessionEnd` arrives, and the app removed the record once the process was gone.
+- **`ownerPID` finds the Claude Code process.** In the two test sessions and in a third session, the record held the ID of the `claude` process.
+- **A running session picks up new hooks.** The session that added the hooks to `settings.json` sent events from its next tool call, without a restart.
+- **CPU.** On an Apple M2 with a 2560 x 1664 display, the app uses 0.4% of one core with no cats, 1.0% with two cats, and 2.6% with the four cats of `demo`. It holds 12 to 17 MB of memory.
 
 ## Not yet verified
 
-- Whether the hooks arrive as expected in real Claude Code sessions, in particular the types of `Notification`, the `Interrupt` event, and the order of async hooks.
-- Whether `ownerPID` finds the Claude Code process. The tests ran the hook from a shell, not from Claude Code.
-- Whether the cats show over full-screen apps and on other Spaces.
-- How much CPU the app uses. It repaints the whole strip, pixel by pixel, every 0.1 seconds.
+- Whether the cats show over full-screen apps and on other Spaces. The window asks for both, but nobody has looked.
+- `StopFailure`, `PermissionDenied`, and the notification types `elicitation_dialog`, `elicitation_url_dialog`, and `agent_needs_input`. None of them occurred in the test sessions.
 
 ## Next steps
 
-1. Connect real sessions. Ask the user, then add the output of `nyaawn hooks` to their `~/.claude/settings.json`. Then check each item under "Not yet verified".
-2. Click a cat to return to the terminal of its session. Today the window passes every click through, so it needs a way to take only the clicks on cats.
-3. Support several displays and full-screen apps.
-4. Build an app bundle that can start at login, and a command that installs the hooks.
-5. Prepare the READMEs for a release, with a GIF of the cats in motion.
+Real sessions are connected (2026-12-19).
+The owner's `~/.claude/settings.json` has the hooks, and they run the release build in the owner's clone, so a new build changes the hook of every session at once.
+
+1. Click a cat to return to the terminal of its session. Today the window passes every click through, so it needs a way to take only the clicks on cats.
+2. Look at the cats over a full-screen app and on another Space. Then support several displays and full-screen apps.
+3. Build an app bundle that can start at login, and a command that installs the hooks.
+4. Check everything once, and prepare the READMEs for the release, with a GIF of the cats in motion. Then make the repository public again.

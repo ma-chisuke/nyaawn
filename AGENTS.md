@@ -44,10 +44,10 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 
 - **Look at the art before the user does.** After any change to the art, draw `sheet` and `snapshot`, and look at the images yourself, at actual size (1 pixel = 3 pt) too. Then open them for the user with `open out/sheet.png`.
 - **Keep each directory's cat.** `lookFor` picks the coat and the parts from a hash of the working directory. A change to `allCoats` or to the order of the picks gives every user different cats. When a change does that, say so in the release notes.
-- **Never slow down a session.** Claude Code runs the hook on every tool call. Keep the hook to reading stdin and writing one file, register it with `"async": true`, and never print anything from it. Today it takes about 27 ms.
+- **Never slow down a session.** Claude Code runs the hook on every tool call. Keep the hook to reading stdin and writing one file, register it with `"async": true`, and never print anything from it. Today it takes about 7 ms.
 - **Ask before you change `~/.claude/settings.json`.** It holds the user's settings for every session, not only for this repository.
 - Do not draw or name the cats after an existing work or character, such as Nyan Cat.
-- This repository is public. Keep personal information out of it: real names, email addresses other than GitHub's noreply addresses, and paths or files from your own machine.
+- This repository will be public. Keep personal information out of it: real names, email addresses other than GitHub's noreply addresses, and paths or files from your own machine.
 
 ## Language
 
@@ -69,6 +69,8 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | record (of a session) | 記録 |
 | idle, working, waiting, done (states of a session) | 待機中、作業中、呼んでいる、終わった |
 | made-up session | 作り物のセッション |
+| permission prompt | 許可の確認 |
+| permission mode | 許可のモード |
 | translation (of a document) | 対訳 |
 | source (of a translation) | 原文 |
 

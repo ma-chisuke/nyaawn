@@ -182,6 +182,7 @@ func lookFor(key: String) -> Look {
 //   F f near and far paws / T tail / Z tail stripes / E e left and right eye / H eye highlight
 //   V eyelid / N nose / I inner ear / K cheek / M mouth / U tongue / m eyebrow dots
 //   C collar / G bell / Y bandana, ribbon / y ribbon knot / g glasses / z sleep mark
+//   r R ball of yarn and its strands
 typealias Grid = [[Character]]
 
 func blank(_ w: Int, _ h: Int) -> Grid { Grid(repeating: [Character](repeating: ".", count: w), count: h) }
@@ -315,7 +316,7 @@ func legCells(x: Int, slant: Int, top: Int, bottom: Int, near: Bool) -> [(Int, I
 
 // MARK: - Poses
 
-enum Pose: Hashable { case sit, blink, meow, walk(Int), sleep(Int), stretch, groom(Int), bristle }
+enum Pose: Hashable { case sit, blink, meow, walk(Int), sleep(Int), stretch, groom(Int), bristle, play(Int) }
 
 // The column of the face's center. Sprites are placed by this column, so the face stays put when the pose changes.
 func headCenter(_ pose: Pose) -> CGFloat {
@@ -324,6 +325,7 @@ func headCenter(_ pose: Pose) -> CGFloat {
     case .walk: return 17
     case .sleep: return 15
     case .bristle: return 20
+    case .play: return 12
     }
 }
 
@@ -397,6 +399,15 @@ let bristleBody = [
     "..FFF..........",
 ]
 
+// The ball of yarn that a cat plays with while its session works, in two turns of its strands.
+// The stage moves it apart from the cat, so it has its own grid, with room for the outline.
+let yarnBall = [
+    [".......", "..rrr..", ".rrRrr.", ".rRrrR.", ".rrrRr.", "..rrr..", "......."],
+    [".......", "..rrr..", ".rRrrr.", ".rrrRr.", ".RrRrr.", "..rrr..", "......."],
+]
+
+func yarnPixels(_ look: Look, turn: Int) -> Pixels { render(yarnBall[turn % 2].map { Array($0) }, look) }
+
 func sitCollar() -> [(Int, Int)] { (4...13).map { ($0, 11) } }
 func sitBandana() -> [(Int, Int)] {
     (5...12).map { ($0, 11) } + (6...11).map { ($0, 12) } + (7...10).map { ($0, 13) } + (8...9).map { ($0, 14) }
@@ -463,6 +474,24 @@ func build(_ look: Look, _ pose: Pose) -> Grid {
         neckwear(&g, look, collarCells: sitCollar(), bell: [(8, 12), (9, 12)], bandana: sitBandana())
         return g
 
+    case .play(let f):
+        // The cat as it plays with the ball of yarn on its left. Frame 0: it watches, with a flick of the tail.
+        // 1: it lifts a paw. 2: it reaches out with the paw.
+        var g = blank(21, 18)
+        let ox = 3
+        func at(_ p: [(Int, Int)]) -> [(Int, Int)] { p.map { ($0.0 + ox, $0.1) } }
+        stamp(&g, sitBody(raisedPaw: f != 0), x: ox, y: 11)
+        let tail = f == 2 ? [(14, 16), (15, 16), (16, 16), (16, 15), (16, 14)] : [(14, 16), (15, 16), (16, 16), (17, 15), (17, 14)]
+        putTail(&g, look, at(tail), stripes: [4], bobKeep: 2)
+        stamp(&g, makeHead(look), x: ox + 1, y: 1, occluding: true)
+        neckwear(&g, look, collarCells: at(sitCollar()), bell: at([(8, 12), (9, 12)]), bandana: at(sitBandana()))
+        if f == 1 {
+            put(&g, at([(1, 11), (2, 11), (1, 12), (2, 12), (3, 12), (3, 13)]).map { ($0.0, $0.1, "F") }, occluding: true)
+        } else if f == 2 {
+            put(&g, at([(0, 14), (1, 14), (2, 14), (0, 15), (1, 15), (2, 15)]).map { ($0.0, $0.1, "F") }, occluding: true)
+        }
+        return g
+
     case .bristle:
         var g = blank(28, 17)
         stamp(&g, bristleBody, x: 2, y: 2)
@@ -515,6 +544,8 @@ func paint(_ ch: Character, _ look: Look) -> UInt32 {
     case "y": return mix(look.accColor ?? c.outline, 0x000000, 0.3)
     case "g": return c.darkFur ? 0xE0C060 : 0x2E2A36
     case "z": return 0x8E93B4
+    case "r": return 0x4FA3C4
+    case "R": return 0x35799A
     default: return 0xFF00FF
     }
 }
@@ -560,7 +591,9 @@ func drawSprite(_ ctx: CGContext, _ px: Pixels, centerX: CGFloat, bottom: CGFloa
     ctx.setShouldAntialias(true)
 }
 
-// The bubble over the head of a cat whose session is waiting for the user.
+// The bubbles over the head of a cat: "!" when its session waits for the user, a check mark when it has finished.
+enum Bubble { case call, done }
+
 let bubbleRows = [
     ".kkkkkkk.",
     "kwwwwwwwk",
@@ -575,16 +608,32 @@ let bubbleRows = [
     "..k......",
 ]
 
-func drawBubble(_ ctx: CGContext, left: CGFloat, bottom: CGFloat, scale s: CGFloat) {
-    let y0 = bottom - CGFloat(bubbleRows.count) * s
+let doneBubbleRows = [
+    ".kkkkkkk.",
+    "kwwwwwwwk",
+    "kwwwwwggk",
+    "kwwwwggwk",
+    "kggwggwwk",
+    "kwggggwwk",
+    "kwwggwwwk",
+    "kwwwwwwwk",
+    ".kkwkkkk.",
+    "..kk.....",
+    "..k......",
+]
+
+func drawBubble(_ ctx: CGContext, _ kind: Bubble = .call, left: CGFloat, bottom: CGFloat, scale s: CGFloat) {
+    let rows = kind == .call ? bubbleRows : doneBubbleRows
+    let y0 = bottom - CGFloat(rows.count) * s
     ctx.setShouldAntialias(false)
-    for (y, row) in bubbleRows.enumerated() {
+    for (y, row) in rows.enumerated() {
         for (x, ch) in row.enumerated() {
             let v: UInt32
             switch ch {
             case "k": v = 0x3A3540
             case "w": v = 0xFFFFFF
             case "r": v = 0xE0533C
+            case "g": v = 0x3E9E5F
             default: continue
             }
             ctx.setFillColor(col(v))

@@ -15,6 +15,7 @@ nyaawn は、Claude Code のセッションごとに、画面の下にドット�
 | `.build/release/nyaawn demo` | 作り物のセッションで、約70秒、猫を出す。先にアプリを起動しておく。 |
 | `.build/release/nyaawn sheet out/sheet.png` | すべての毛色・部品・姿勢を1枚の画像に描く。 |
 | `.build/release/nyaawn snapshot out/snapshot.png` | 作り物の5つのセッションで、画面の下の帯を描く。 |
+| `.build/release/nyaawn film out/film.png` | セッションがすべての状態を通るあいだの1匹の猫を、コマ送りで描く。 |
 | `.build/release/nyaawn hooks` | `~/.claude/settings.json` に足す hook を表示する。 |
 | `scripts/i18n.sh` | 日本語の対訳が、英語の原文に追いついているかを確かめる。 |
 
@@ -35,14 +36,14 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `Sources/nyaawn/Stage.swift` | 猫それぞれが、コマごとに何をするか。 |
 | `Sources/nyaawn/Sessions.swift` | hook、セッションの記録、hook の出来事から状態への対応。 |
 | `Sources/nyaawn/App.swift` | 窓と、コマを進めるタイマー。 |
-| `Sources/nyaawn/Tools.swift` | `sheet`・`snapshot`・`demo`。 |
+| `Sources/nyaawn/Tools.swift` | `sheet`・`snapshot`・`film`・`demo`。 |
 | `docs/` | 設計のメモと、README に載せる画像。 |
 | `scripts/` | このリポジトリのチェック。 |
 | `out/` | 作業中に描いた画像。Git は無視する。 |
 
 ## 決まり
 
-- **ユーザーより先に、自分で絵を見る。** 絵を変えたら `sheet` と `snapshot` を描き、画像を自分で見る。画面に出す大きさ（1ドット＝3pt）でも見る。そのあとで `open out/sheet.png` でユーザーに開く。
+- **ユーザーより先に、自分で絵を見る。** 絵を変えたら `sheet` と `snapshot` を描き、画像を自分で見る。画面に出す大きさ（1ドット＝3pt）でも見る。動きを変えたら `film` も描く。そのあとで `open out/sheet.png` でユーザーに開く。
 - **ディレクトリごとの猫を変えない。** `lookFor` は、作業ディレクトリのハッシュから毛色と部品を選ぶ。`allCoats` や選ぶ順番を変えると、すべての利用者の猫が別の猫になる。そうなる変更をしたときは、リリースノートに書く。
 - **セッションを遅くしない。** Claude Code は、ツールを呼ぶたびに hook を実行する。hook は標準入力を読んでファイルを1つ書くだけにとどめ、`"async": true` で登録し、何も出力しない。いまは1回あたり約7ms かかる。
 - **`~/.claude/settings.json` を変える前に、ユーザーに聞く。** このファイルには、このリポジトリだけでなく、すべてのセッションの設定が入っている。
@@ -64,6 +65,9 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | part (of a cat: eyes, ears, collar, and so on) | 部品 |
 | pose | 姿勢 |
 | sprite sheet (`sheet`) | 絵の一覧 |
+| film (`film`) | コマ送りの絵 |
+| ball of yarn | 毛糸玉 |
+| bubble, check mark | 吹き出し、チェックの印 |
 | strip (at the bottom of the screen) | 帯 |
 | hook, hook event | hook、hook の出来事 |
 | record (of a session) | 記録 |
@@ -80,4 +84,4 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - コミットの作成者は ma-chisuke で、メールアドレスは GitHub の noreply のものにする。このクローンのローカルの Git の設定で、どちらも設定してある。
 - push は、ユーザーの了承を得てからにする。
 
-<!-- i18n-source: AGENTS.md sha256:b72f9e307bb5175c70de63d26adfd069bb63085d3944b0c8b4f19e3ef149e0fe -->
+<!-- i18n-source: AGENTS.md sha256:6b5b31f622475c6d58b5afb9aa3fe1a7ee4ad077b55d894f982e43e90bd44c6e -->

@@ -55,6 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func frame() {
         frames += 1
         if frames % 5 == 0 { poll() }
+        let m = NSEvent.mouseLocation, f = window.frame
+        stage.pointer = f.contains(m) ? CGPoint(x: m.x - f.minX, y: f.maxY - m.y) : nil
         stage.tick()
         view.needsDisplay = true
     }

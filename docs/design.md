@@ -22,6 +22,7 @@ It will be open source.
 - **Small chibi pixel art, about 16 pixels tall.** The face looks to the front, and the lines are dark brown. The owner turned down two vector styles, then chose this one from seven samples. One pixel is 3 pt on screen, so a cat is about 50 pt. The scale is a whole number, so the pixels stay sharp.
 - **Small cats, and many kinds.** Both were requests from the owner. There are 24 coats, and parts such as eye shapes, folded ears, long fur, collars, and glasses combine with them.
 - **The stretch is a cat that sits up tall and yawns.** The owner found the first stretch odd. A bow with the rump raised came next, but at 16 pixels, seen from the front, it looked like a mound rather than a stretch.
+- **The strip answers three questions, in this order** (2026-12-20): which sessions call the user, which have finished and wait for the next instruction, and which still work. In the first real sessions, the owner could not tell why there were two cats, or whether a sleeping cat had anything to do with its session. So the two states that need the user each get a bubble, a cat whose session has just finished stays awake, and a working cat plays with a ball of yarn. The working cat plays in place: it is the most common state, and motion across the strip would draw the eye away from the user's work. The first version of the play only moved the ball by a few pixels, and the owner asked for more motion, so the ball now rolls out and back and flies up.
 - **The same working directory always gets the same cat,** so that people can learn which cat belongs to which repository.
 - **The name is nyaawn** (2026-12-19). It is said like "nyaan" (ニャーン): a cat's "nya" and a "yawn", for the cat that stretches and yawns when its work is done. The owner chose it from about 40 candidates. No notable project on GitHub or Homebrew uses the name.
 - **Private until the app works well, then public again under the MIT license** (2026-12-19). The repository was public at first. The owner decided to make it private, to raise the quality first, and to check everything once before it goes public again.
@@ -49,10 +50,13 @@ The `flash` field of the record holds the time of the failure, so the app can te
 
 | State | The cat |
 |---|---|
-| idle | Sits and blinks, and grooms now and then. |
-| working | Sits and blinks, grooms, or paces a little. |
-| waiting | Meows under a "!" bubble, with the name of the repository. |
-| done | Stretches and yawns, then curls up and sleeps. |
+| idle | Sits and blinks, and grooms now and then. After 3 minutes it curls up and sleeps. |
+| working | Plays with a ball of yarn, in place: bats it away, tosses it up, and flicks its tail. |
+| waiting | Meows under a "!" bubble that bounces, with the name of the repository. |
+| done | Stretches and yawns, then sits under a check-mark bubble, with the name of the repository. After 10 minutes it curls up and sleeps. |
+
+A sleeping cat therefore means that nothing has happened in its session for a while.
+The pointer over a cat shows the name of its repository in full. The app reads the position of the pointer on each frame, and the window still passes every click through.
 
 The hook events and their fields were checked against the [hooks reference](https://code.claude.com/docs/en/hooks) on 2026-12-19.
 On macOS, Claude Code runs a hook command with `sh -c`.
@@ -86,7 +90,7 @@ Two test sessions were driven through a terminal, one in the auto permission mod
 - **A permission prompt** sends `PermissionRequest` at once, and the `permission_prompt` notification about 6 seconds later. In the auto permission mode no prompt appeared, and neither event arrived.
 - **`AskUserQuestion`** sends `PreToolUse` and then `PermissionRequest`.
 - **`Interrupt`** arrives when the user presses Esc while a tool runs, and when the user rejects a permission prompt with Esc. `PostToolUseFailure` does not follow for the tool that was interrupted.
-- **`idle_prompt`** arrived 10 seconds after one `Stop`, and did not arrive within 13 seconds after another. It leaves the state as it is, so the cat stays asleep.
+- **`idle_prompt`** arrived 10 seconds after one `Stop`, and did not arrive within 13 seconds after another. It leaves the state as it is.
 - **A failing command** sends `PostToolUseFailure`, and the record gets its `flash`.
 - **Closing the terminal sends `SessionEnd`,** and the record was gone 0.4 seconds later. After `kill -9` no `SessionEnd` arrives, and the app removed the record once the process was gone.
 - **`ownerPID` finds the Claude Code process.** In the two test sessions and in a third session, the record held the ID of the `claude` process.

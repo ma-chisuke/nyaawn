@@ -15,6 +15,7 @@ Read it before you start.
 | `.build/release/nyaawn demo` | Show cats for made-up sessions for about 70 seconds. Start the app first. |
 | `.build/release/nyaawn sheet out/sheet.png` | Draw every coat, part, and pose into one image. |
 | `.build/release/nyaawn snapshot out/snapshot.png` | Draw the strip at the bottom of the screen, with five made-up sessions. |
+| `.build/release/nyaawn film out/film.png` | Draw one cat frame by frame, as its session goes through every state. |
 | `.build/release/nyaawn hooks` | Print the hooks to add to `~/.claude/settings.json`. |
 | `scripts/i18n.sh` | Check that each Japanese translation is up to date with its English file. |
 
@@ -35,14 +36,14 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `Sources/nyaawn/Stage.swift` | What each cat does, frame by frame. |
 | `Sources/nyaawn/Sessions.swift` | The hook, the session records, and the mapping from hook events to states. |
 | `Sources/nyaawn/App.swift` | The window and the frame timer. |
-| `Sources/nyaawn/Tools.swift` | `sheet`, `snapshot`, and `demo`. |
+| `Sources/nyaawn/Tools.swift` | `sheet`, `snapshot`, `film`, and `demo`. |
 | `docs/` | The design notes, and the images in the READMEs. |
 | `scripts/` | Checks of this repository. |
 | `out/` | Images that you draw while you work. Git ignores it. |
 
 ## Rules
 
-- **Look at the art before the user does.** After any change to the art, draw `sheet` and `snapshot`, and look at the images yourself, at actual size (1 pixel = 3 pt) too. Then open them for the user with `open out/sheet.png`.
+- **Look at the art before the user does.** After any change to the art, draw `sheet` and `snapshot`, and look at the images yourself, at actual size (1 pixel = 3 pt) too. After a change to the motion, draw `film` as well. Then open them for the user with `open out/sheet.png`.
 - **Keep each directory's cat.** `lookFor` picks the coat and the parts from a hash of the working directory. A change to `allCoats` or to the order of the picks gives every user different cats. When a change does that, say so in the release notes.
 - **Never slow down a session.** Claude Code runs the hook on every tool call. Keep the hook to reading stdin and writing one file, register it with `"async": true`, and never print anything from it. Today it takes about 7 ms.
 - **Ask before you change `~/.claude/settings.json`.** It holds the user's settings for every session, not only for this repository.
@@ -64,6 +65,9 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | part (of a cat: eyes, ears, collar, and so on) | 部品 |
 | pose | 姿勢 |
 | sprite sheet (`sheet`) | 絵の一覧 |
+| film (`film`) | コマ送りの絵 |
+| ball of yarn | 毛糸玉 |
+| bubble, check mark | 吹き出し、チェックの印 |
 | strip (at the bottom of the screen) | 帯 |
 | hook, hook event | hook、hook の出来事 |
 | record (of a session) | 記録 |

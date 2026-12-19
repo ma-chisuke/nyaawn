@@ -72,6 +72,7 @@ func makeSheet(_ path: String) {
         ("Walk 1", .walk(0)), ("Walk 2", .walk(1)), ("Walk 3", .walk(2)), ("Walk 4", .walk(3)),
         ("Sleep 1", .sleep(0)), ("Sleep 2", .sleep(1)), ("Stretch", .stretch),
         ("Groom 1", .groom(0)), ("Groom 2", .groom(1)), ("Bristle", .bristle),
+        ("Play 1", .play(0)), ("Play 2", .play(1)), ("Play 3", .play(2)),
     ]
     let poseCell: CGFloat = 124, poseGap: CGFloat = 8, poseRowH: CGFloat = 108
     let poseLooks = [sampleLooks[0], sampleLooks[3], sampleLooks[2], sampleLooks[15]]
@@ -143,9 +144,50 @@ func makeSnapshot(_ path: String) {
         SessionRecord(session_id: "s\(i)", cwd: f.0, state: f.1, event: "", updated: now, started: now + Double(i), pid: nil, flash: nil)
     })
     for _ in 0..<160 { stage.tick() }
+    stage.pointer = CGPoint(x: stage.slotX(3), y: 80)
     let ctx = makeContext(w, Stage.height, 2)
     ctx.setFillColor(col(0x9DB4CC)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: Stage.height))
     stage.draw(ctx)
+    writePNG(ctx, path)
+}
+
+// Draws the motion of one cat frame by frame (0.1 s apart), as its session goes through every state.
+func makeFilm(_ path: String) {
+    // The state, whether a tool has just failed, and how many rows of frames to draw.
+    let steps: [(String, SessionState, Bool, Int)] = [
+        ("idle", .idle, false, 1), ("working", .working, false, 4), ("waiting", .waiting, false, 1),
+        ("working, after a failure", .working, true, 1), ("done", .done, false, 1),
+    ]
+    let perRow = 30, cellW: CGFloat = 130, labelH: CGFloat = 18
+    let rowH = Stage.height + labelH
+    let w = cellW * CGFloat(perRow), h = rowH * CGFloat(steps.reduce(0) { $0 + $1.3 })
+    let ctx = makeContext(w, h, 1)
+    ctx.setFillColor(col(0x9DB4CC)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+    let stage = Stage(width: Double(cellW))
+    let now = Date().timeIntervalSince1970
+    func record(_ s: SessionState, flash: Double?) -> SessionRecord {
+        SessionRecord(session_id: "film", cwd: "/Users/me/src/web-app", state: s, event: "", updated: now, started: now, pid: nil, flash: flash)
+    }
+    stage.sync([record(.idle, flash: nil)])
+    for _ in 0..<40 { stage.tick() }
+    var flash: Double?
+    var row = 0
+    for (i, (name, state, fails, rows)) in steps.enumerated() {
+        if fails { flash = now + Double(i) }
+        stage.sync([record(state, flash: flash)])
+        drawText(ctx, name, x: 6, y: rowH * CGFloat(row) + 13, size: 11, color: 0x33404D, bold: true)
+        for _ in 0..<rows {
+            for c in 0..<perRow {
+                stage.tick()
+                ctx.saveGState()
+                ctx.translateBy(x: cellW * CGFloat(c), y: rowH * CGFloat(row) + labelH)
+                ctx.clip(to: CGRect(x: 0, y: 0, width: cellW, height: Stage.height))
+                stage.draw(ctx)
+                ctx.restoreGState()
+            }
+            row += 1
+        }
+    }
     writePNG(ctx, path)
 }
 

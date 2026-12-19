@@ -9,6 +9,7 @@ usage: nyaawn [command]
   demo              show cats with fake sessions for about a minute (start the app first)
   sheet <out.png>   draw all coats and poses into an image
   snapshot <out.png> draw how the strip at the bottom of the screen looks
+  film <out.png>    draw one cat frame by frame, as its session goes through every state
 """
 
 let args = CommandLine.arguments
@@ -19,6 +20,7 @@ case "hooks": printHooks()
 case "demo": runDemo()
 case "sheet": makeSheet(args.count > 2 ? args[2] : "sheet.png")
 case "snapshot": makeSnapshot(args.count > 2 ? args[2] : "snapshot.png")
+case "film": makeFilm(args.count > 2 ? args[2] : "film.png")
 case "-h", "--help", "help": print(usage)
 default:
     print(usage)

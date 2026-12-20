@@ -182,6 +182,7 @@ func lookFor(key: String) -> Look {
 //   F f near and far paws / T tail / Z tail stripes / E e left and right eye / H eye highlight
 //   V eyelid / N nose / I inner ear / K cheek / M mouth / U tongue / m eyebrow dots
 //   C collar / G bell / Y bandana, ribbon / y ribbon knot / g glasses / z sleep mark
+//   t d laptop frame and keyboard / s screen / a b c lines of code
 typealias Grid = [[Character]]
 
 func blank(_ w: Int, _ h: Int) -> Grid { Grid(repeating: [Character](repeating: ".", count: w), count: h) }
@@ -315,7 +316,7 @@ func legCells(x: Int, slant: Int, top: Int, bottom: Int, near: Bool) -> [(Int, I
 
 // MARK: - Poses
 
-enum Pose: Hashable { case sit, blink, meow, walk(Int), sleep(Int), stretch, groom(Int), bristle }
+enum Pose: Hashable { case sit, blink, meow, walk(Int), sleep(Int), stretch, groom(Int), bristle, typing(Int), hairball(Int) }
 
 // The column of the face's center. Sprites are placed by this column, so the face stays put when the pose changes.
 func headCenter(_ pose: Pose) -> CGFloat {
@@ -324,6 +325,8 @@ func headCenter(_ pose: Pose) -> CGFloat {
     case .walk: return 17
     case .sleep: return 15
     case .bristle: return 20
+    case .typing: return 12
+    case .hairball: return 13
     }
 }
 
@@ -397,12 +400,42 @@ let bristleBody = [
     "..FFF..........",
 ]
 
+// The hairball: a small wet lump of the cat's own fur, a little darker than the coat so that it shows next to the cat.
+let hairballRows = [
+    "hjh",
+    "jhh",
+]
+
+// The laptop that a cat types on while its session works. It stands on the cat's left, with the screen toward the viewer.
+// The stage draws it apart from the cat. The lines of code scroll: `screen` is the number of the top line.
+let codeLines = ["aa...", ".bbb.", ".c.a.", "aaa..", ".bb..", ".cc.b", "a....", ".aab."]
+
+func laptopPixels(_ look: Look, screen: Int) -> Pixels {
+    var g: Grid = [
+        "............",
+        ".ttttttt....",
+        ".tssssst....",
+        ".tssssst....",
+        ".tssssst....",
+        ".tssssst....",
+        ".ttttttt....",
+        ".dddddddddd.",
+        "............",
+    ].map { Array($0) }
+    for row in 0..<4 {
+        for (i, ch) in codeLines[(screen + row) % codeLines.count].enumerated() where ch != "." { g[2 + row][2 + i] = ch }
+    }
+    return render(g, look)
+}
+
 func sitCollar() -> [(Int, Int)] { (4...13).map { ($0, 11) } }
 func sitBandana() -> [(Int, Int)] {
     (5...12).map { ($0, 11) } + (6...11).map { ($0, 12) } + (7...10).map { ($0, 13) } + (8...9).map { ($0, 14) }
 }
 
-func build(_ look: Look, _ pose: Pose) -> Grid {
+// `mirrored` says that the sprite will be drawn flipped, for a cat that faces the other way.
+// What must read the same either way, the "z" of a sleeping cat, is then built the other way round.
+func build(_ look: Look, _ pose: Pose, mirrored: Bool = false) -> Grid {
     switch pose {
     case .sit, .blink, .meow:
         var g = blank(18, 18)
@@ -452,7 +485,7 @@ func build(_ look: Look, _ pose: Pose) -> Grid {
         stamp(&g, makeHead(look, eyes: .closed), x: 7, y: 2, occluding: true)
         let tail = (2...16).map { ($0, 12) }
         putTail(&g, look, tail, stripes: Set(stride(from: 2, to: 15, by: 3)), bobKeep: 3, occluding: true)
-        stamp(&g, ["zzzz", "..z.", ".z..", "zzzz"], x: f == 0 ? 21 : 22, y: f == 0 ? 1 : 0)
+        stamp(&g, mirrored ? ["zzzz", ".z..", "..z.", "zzzz"] : ["zzzz", "..z.", ".z..", "zzzz"], x: f == 0 ? 21 : 22, y: f == 0 ? 1 : 0)
         return g
 
     case .stretch:
@@ -461,6 +494,55 @@ func build(_ look: Look, _ pose: Pose) -> Grid {
         putTail(&g, look, [(14, 17), (15, 17), (16, 17), (16, 16), (16, 15)], stripes: [4], bobKeep: 2)
         stamp(&g, makeHead(look, eyes: .closed, mouth: .yawn), x: 1, y: 1, occluding: true)
         neckwear(&g, look, collarCells: sitCollar(), bell: [(8, 12), (9, 12)], bandana: sitBandana())
+        return g
+
+    case .typing(let f):
+        // The cat at its laptop, which stands on its left. Frame 0: it looks up, with a flick of the tail.
+        // 1: the paw is up. 2: the paw is down on the keys.
+        var g = blank(21, 18)
+        let ox = 3
+        func at(_ p: [(Int, Int)]) -> [(Int, Int)] { p.map { ($0.0 + ox, $0.1) } }
+        stamp(&g, sitBody(raisedPaw: f != 0), x: ox, y: 11)
+        let tail = f == 2 ? [(14, 16), (15, 16), (16, 16), (16, 15), (16, 14)] : [(14, 16), (15, 16), (16, 16), (17, 15), (17, 14)]
+        putTail(&g, look, at(tail), stripes: [4], bobKeep: 2)
+        stamp(&g, makeHead(look), x: ox + 1, y: 1, occluding: true)
+        neckwear(&g, look, collarCells: at(sitCollar()), bell: at([(8, 12), (9, 12)]), bandana: at(sitBandana()))
+        if f == 1 {
+            put(&g, at([(1, 11), (2, 11), (1, 12), (2, 12), (3, 12), (3, 13)]).map { ($0.0, $0.1, "F") }, occluding: true)
+        } else if f == 2 {
+            put(&g, at([(0, 14), (1, 14), (2, 14), (0, 15), (1, 15), (2, 15)]).map { ($0.0, $0.1, "F") }, occluding: true)
+        }
+        return g
+
+    case .hairball(let f):
+        // The cat coughs up a hairball, after its session has compacted its context.
+        // 0: it gulps. 1: it heaves, with the head down and the mouth open. 2: the hairball comes out, in front of its chest.
+        // 3: the hairball flies off to the left. 4: the cat sits, with the hairball on the ground at its left.
+        // 5: the same, with a blink.
+        var g = blank(22, 18)
+        let ox = 4
+        func at(_ p: [(Int, Int)]) -> [(Int, Int)] { p.map { ($0.0 + ox, $0.1) } }
+        func neck() { neckwear(&g, look, collarCells: at(sitCollar()), bell: at([(8, 12), (9, 12)]), bandana: at(sitBandana())) }
+        stamp(&g, sitBody(raisedPaw: false), x: ox, y: 11)
+        putTail(&g, look, at([(14, 16), (15, 16), (16, 16), (16, 15), (16, 14)]), stripes: [4], bobKeep: 2)
+        let head: [String]
+        switch f {
+        case 0, 5: head = makeHead(look, eyes: .closed)
+        case 1, 3: head = makeHead(look, eyes: .closed, mouth: .meow)
+        case 2: head = makeHead(look, eyes: .closed, mouth: .yawn)
+        default: head = makeHead(look)
+        }
+        // In a heave the head drops by two pixels, onto the chest, and covers the collar.
+        let low = f == 1 || f == 2
+        if low { neck() }
+        stamp(&g, head, x: ox + 1, y: low ? 3 : 1, occluding: true)
+        if !low { neck() }
+        switch f {
+        case 2: stamp(&g, hairballRows, x: ox + 7, y: 13, occluding: true)
+        case 3: stamp(&g, hairballRows, x: 2, y: 12, occluding: true)
+        case 4, 5: stamp(&g, hairballRows, x: 1, y: 15, occluding: true)
+        default: break
+        }
         return g
 
     case .bristle:
@@ -515,6 +597,14 @@ func paint(_ ch: Character, _ look: Look) -> UInt32 {
     case "y": return mix(look.accColor ?? c.outline, 0x000000, 0.3)
     case "g": return c.darkFur ? 0xE0C060 : 0x2E2A36
     case "z": return 0x8E93B4
+    case "t": return 0xC4CAD4
+    case "d": return 0x9BA3B1
+    case "s": return 0x222A3A
+    case "a": return 0x7BD88F
+    case "b": return 0x6FB3F2
+    case "c": return 0xF2C96B
+    case "h": return c.darkFur ? mix(c.base, 0xFFFFFF, 0.32) : mix(c.base, c.outline, 0.35)
+    case "j": return c.darkFur ? mix(c.base, 0xFFFFFF, 0.16) : mix(c.base, c.outline, 0.6)
     default: return 0xFF00FF
     }
 }
@@ -560,7 +650,10 @@ func drawSprite(_ ctx: CGContext, _ px: Pixels, centerX: CGFloat, bottom: CGFloa
     ctx.setShouldAntialias(true)
 }
 
-// The bubble over the head of a cat whose session is waiting for the user.
+// The bubbles over the head of a cat: "!" when its session waits for the user, a check mark when it has finished,
+// and an hourglass when it waits for a limit to be over. The number says where the sand of the hourglass is.
+enum Bubble { case call, done, limit(Int) }
+
 let bubbleRows = [
     ".kkkkkkk.",
     "kwwwwwwwk",
@@ -575,16 +668,57 @@ let bubbleRows = [
     "..k......",
 ]
 
-func drawBubble(_ ctx: CGContext, left: CGFloat, bottom: CGFloat, scale s: CGFloat) {
-    let y0 = bottom - CGFloat(bubbleRows.count) * s
+let doneBubbleRows = [
+    ".kkkkkkk.",
+    "kwwwwwwwk",
+    "kwwwwwggk",
+    "kwwwwggwk",
+    "kggwggwwk",
+    "kwggggwwk",
+    "kwwggwwwk",
+    "kwwwwwwwk",
+    ".kkwkkkk.",
+    "..kk.....",
+    "..k......",
+]
+
+// The hourglass: 0, the sand is in the upper half. 1, it runs. 2, it is in the lower half.
+func limitBubbleRows(_ sand: Int) -> [String] {
+    let upper = sand < 2 ? "a" : "w", lower = sand > 0 ? "a" : "w"
+    return [
+        ".kkkkkkk.",
+        "kwwwwwwwk",
+        "kwhhhhhwk",
+        "kwwh\(upper)hwwk",
+        "kwww\(sand == 1 ? "a" : "h")wwwk",
+        "kwwh\(lower)hwwk",
+        "kwhhhhhwk",
+        "kwwwwwwwk",
+        ".kkwkkkk.",
+        "..kk.....",
+        "..k......",
+    ]
+}
+
+func drawBubble(_ ctx: CGContext, _ kind: Bubble = .call, left: CGFloat, bottom: CGFloat, scale s: CGFloat) {
+    let rows: [String]
+    switch kind {
+    case .call: rows = bubbleRows
+    case .done: rows = doneBubbleRows
+    case .limit(let sand): rows = limitBubbleRows(sand)
+    }
+    let y0 = bottom - CGFloat(rows.count) * s
     ctx.setShouldAntialias(false)
-    for (y, row) in bubbleRows.enumerated() {
+    for (y, row) in rows.enumerated() {
         for (x, ch) in row.enumerated() {
             let v: UInt32
             switch ch {
             case "k": v = 0x3A3540
             case "w": v = 0xFFFFFF
             case "r": v = 0xE0533C
+            case "g": v = 0x3E9E5F
+            case "h": v = 0x3A3540
+            case "a": v = 0xE0A030
             default: continue
             }
             ctx.setFillColor(col(v))

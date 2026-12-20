@@ -1,0 +1,28 @@
+# Builds a release when a tag `v<version>` is pushed, and keeps it as a draft:
+# someone reads the notes and publishes it, and then copies nyaawn.rb into the tap.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run the tests
+        run: swift test
+      - name: Build the files of the release
+        run: scripts/release.sh out/release
+      - name: Check that the tag is the version of the build
+        run: test "v$(out/release/files/nyaawn --version | cut -d' ' -f2)" = "$GITHUB_REF_NAME"
+      - name: Make the draft of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes
+          out/release/nyaawn-macos.tar.gz out/release/nyaawn-macos.tar.gz.sha256 out/release/nyaawn.rb

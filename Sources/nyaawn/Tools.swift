@@ -72,6 +72,9 @@ func makeSheet(_ path: String) {
         ("Walk 1", .walk(0)), ("Walk 2", .walk(1)), ("Walk 3", .walk(2)), ("Walk 4", .walk(3)),
         ("Sleep 1", .sleep(0)), ("Sleep 2", .sleep(1)), ("Stretch", .stretch),
         ("Groom 1", .groom(0)), ("Groom 2", .groom(1)), ("Bristle", .bristle),
+        ("Type 1", .typing(0)), ("Type 2", .typing(1)), ("Type 3", .typing(2)),
+        ("Hairball 1", .hairball(0)), ("Hairball 2", .hairball(1)), ("Hairball 3", .hairball(2)), ("Hairball 4", .hairball(3)),
+        ("Hairball 5", .hairball(4)),
     ]
     let poseCell: CGFloat = 124, poseGap: CGFloat = 8, poseRowH: CGFloat = 108
     let poseLooks = [sampleLooks[0], sampleLooks[3], sampleLooks[2], sampleLooks[15]]
@@ -143,10 +146,140 @@ func makeSnapshot(_ path: String) {
         SessionRecord(session_id: "s\(i)", cwd: f.0, state: f.1, event: "", updated: now, started: now + Double(i), pid: nil, flash: nil)
     })
     for _ in 0..<160 { stage.tick() }
+    stage.pointer = CGPoint(x: stage.slotX(3), y: 80)
     let ctx = makeContext(w, Stage.height, 2)
     ctx.setFillColor(col(0x9DB4CC)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: Stage.height))
     stage.draw(ctx)
     writePNG(ctx, path)
+}
+
+// Draws the motion of one cat frame by frame (0.1 s apart), as its session goes through every state.
+func makeFilm(_ path: String) {
+    // The state, what has just happened (f: a tool failed, c: the context was compacted, z: a long time passed),
+    // and how many rows of frames to draw.
+    let steps: [(String, SessionState, Character, Int)] = [
+        ("idle", .idle, "-", 1), ("idle, after three minutes", .idle, "z", 1), ("working", .working, "-", 4), ("waiting", .waiting, "-", 1),
+        ("working, after a failure", .working, "f", 1), ("working, after a compaction", .working, "c", 2),
+        ("done", .done, "-", 1), ("done, after a compaction", .done, "c", 2), ("done, after ten minutes", .done, "z", 1),
+        ("stopped at a limit", .limited, "-", 2),
+    ]
+    let perRow = 30, cellW: CGFloat = 130, labelH: CGFloat = 18
+    let rowH = Stage.height + labelH
+    let w = cellW * CGFloat(perRow), h = rowH * CGFloat(steps.reduce(0) { $0 + $1.3 })
+    let ctx = makeContext(w, h, 1)
+    ctx.setFillColor(col(0x9DB4CC)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+    let stage = Stage(width: Double(cellW))
+    let now = Date().timeIntervalSince1970
+    var flash: Double?, compacted: Double?
+    func record(_ s: SessionState) -> SessionRecord {
+        SessionRecord(session_id: "film", cwd: "/Users/me/src/web-app", state: s, event: "", updated: now, started: now, pid: nil,
+                      flash: flash, compacted: compacted)
+    }
+    stage.sync([record(.idle)])
+    for _ in 0..<40 { stage.tick() }
+    var row = 0
+    for (i, (name, state, happened, rows)) in steps.enumerated() {
+        if happened == "f" { flash = now + Double(i) }
+        if happened == "c" { compacted = now + Double(i) }
+        stage.sync([record(state)])
+        // Let the time pass until the cat naps, without drawing it.
+        if happened == "z" { for _ in 0..<(max(Stage.idleNap, Stage.doneNap) + 40) { stage.tick() } }
+        drawText(ctx, name, x: 6, y: rowH * CGFloat(row) + 13, size: 11, color: 0x33404D, bold: true)
+        for _ in 0..<rows {
+            for c in 0..<perRow {
+                stage.tick()
+                ctx.saveGState()
+                ctx.translateBy(x: cellW * CGFloat(c), y: rowH * CGFloat(row) + labelH)
+                ctx.clip(to: CGRect(x: 0, y: 0, width: cellW, height: Stage.height))
+                stage.draw(ctx)
+                ctx.restoreGState()
+            }
+            row += 1
+        }
+    }
+    writePNG(ctx, path)
+}
+
+// Draws the strip in motion into a GIF that repeats, frame by frame (0.1 s apart), for the READMEs.
+// Four made-up sessions go through the states. The last frame shows what the first one shows, so that the GIF can repeat.
+func makeGIF(_ path: String) {
+    let w: CGFloat = 440, scale: CGFloat = 2
+    let stage = Stage(width: Double(w))
+    let now = Date().timeIntervalSince1970
+    var records: [String: SessionRecord] = [:]
+    var changes = 0.0
+    func set(_ dir: String, _ s: SessionState, flash: Bool = false, compacted: Bool = false) {
+        changes += 1
+        let old = records[dir]
+        records[dir] = SessionRecord(session_id: dir, cwd: "/Users/me/src/\(dir)", state: s, event: "", updated: now,
+                                     started: old?.started ?? now + changes, pid: nil,
+                                     flash: flash ? now + changes : old?.flash,
+                                     compacted: compacted ? now + changes : old?.compacted)
+    }
+    // Three cats work when the GIF begins, with a free place between them: a fourth one sat there and has left.
+    for dir in ["web-app", "api-server", "docs", "infra"] { set(dir, .working) }
+    stage.sync(Array(records.values))
+    for _ in 0..<150 { stage.tick() }
+    records["api-server"] = nil
+    stage.sync(Array(records.values))
+    for _ in 0..<100 { stage.tick() }
+    // The seconds from the first frame, and what happens then.
+    let script: [(Double, () -> Void)] = [
+        (1, { set("api-server", .working) }),
+        (3, { set("web-app", .waiting) }),
+        (7.5, { set("web-app", .working) }),
+        (9.5, { set("api-server", .working, flash: true) }),
+        (12, { set("api-server", .done) }),
+        (15, { set("docs", .working, compacted: true) }),
+        (19.5, { set("infra", .limited) }),
+        (26, { set("infra", .working) }),
+        (27.5, { records["api-server"] = nil }),
+    ]
+    let frames = 340
+    let gif = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary
+    let frame = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.1]] as CFDictionary
+    let d = CGImageDestinationCreateWithURL(URL(fileURLWithPath: path) as CFURL, UTType.gif.identifier as CFString, frames, nil)!
+    CGImageDestinationSetProperties(d, gif)
+    let ctx = makeContext(w, Stage.height, scale)
+    var next = 0
+    for f in 0..<frames {
+        while next < script.count, script[next].0 * 10 <= Double(f) { script[next].1(); next += 1 }
+        stage.sync(Array(records.values))
+        stage.tick()
+        ctx.setFillColor(col(0x9DB4CC)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: Stage.height))
+        stage.draw(ctx)
+        CGImageDestinationAddImage(d, ctx.makeImage()!, frame)
+    }
+    CGImageDestinationFinalize(d)
+    print("wrote \(path)")
+}
+
+// Prints a line whenever the state of a session changes: the state in its record, and the state that its cat shows.
+// The two differ while Stop hooks still run. It reads the records as the app does, and ends with Ctrl-C.
+func runWatch() -> Never {
+    setvbuf(stdout, nil, _IOLBF, 0)
+    let stopHooks = StopHooks()
+    var last: [String: String] = [:]
+    let clock = DateFormatter()
+    clock.dateFormat = "HH:mm:ss.S"
+    while true {
+        let records = loadSessions(cleanup: false)
+        let shown = stopHooks.settle(records)
+        var seen: Set<String> = []
+        for (r, s) in zip(records, shown) {
+            seen.insert(r.session_id)
+            let line = "record \(r.state.rawValue) (\(r.event)), cat \(s.state.rawValue)"
+            guard last[r.session_id] != line else { continue }
+            last[r.session_id] = line
+            let name = URL(fileURLWithPath: r.cwd).lastPathComponent
+            print("\(clock.string(from: Date())) \(r.session_id.prefix(8)) \(name): \(line)")
+        }
+        for id in last.keys where !seen.contains(id) {
+            last[id] = nil
+            print("\(clock.string(from: Date())) \(id.prefix(8)): gone")
+        }
+        usleep(200_000)
+    }
 }
 
 // Writes records of made-up sessions, so a running app shows cats.
@@ -154,11 +287,11 @@ func runDemo() -> Never {
     let pid = getpid()
     let start = Date().timeIntervalSince1970
     var started: [String: Double] = [:]
-    func set(_ id: String, _ dir: String, _ s: SessionState, flash: Bool = false) {
+    func set(_ id: String, _ dir: String, _ s: SessionState, flash: Bool = false, compacted: Bool = false) {
         let now = Date().timeIntervalSince1970
         if started[id] == nil { started[id] = now }
         writeRecord(SessionRecord(session_id: "demo-\(id)", cwd: "/demo/\(dir)", state: s, event: "demo", updated: now,
-                                  started: started[id]!, pid: pid, flash: flash ? now : nil))
+                                  started: started[id]!, pid: pid, flash: flash ? now : nil, compacted: compacted ? now : nil))
     }
     let script: [(Double, () -> Void)] = [
         (0, { set("a", "web-app", .idle) }),
@@ -172,9 +305,12 @@ func runDemo() -> Never {
         (25, { set("d", "infra", .working) }),
         (28, { set("a", "web-app", .done) }),
         (31, { set("c", "docs", .waiting) }),
+        (33, { set("d", "infra", .working, compacted: true) }),
         (36, { set("c", "docs", .working) }),
+        (38, { set("d", "infra", .limited) }),
         (40, { set("c", "docs", .done) }),
         (46, { removeRecord("demo-b") }),
+        (47, { set("d", "infra", .working) }),
         (52, { set("d", "infra", .done) }),
         (62, { for id in ["a", "c", "d"] { removeRecord("demo-\(id)") } }),
     ]

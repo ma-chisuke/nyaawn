@@ -6,5 +6,6 @@ let package = Package(
     platforms: [.macOS(.v13)],
     targets: [
         .executableTarget(name: "nyaawn", path: "Sources/nyaawn"),
+        .testTarget(name: "nyaawnTests", dependencies: ["nyaawn"], path: "Tests/nyaawnTests"),
     ]
 )

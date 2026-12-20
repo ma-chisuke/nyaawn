@@ -14,6 +14,7 @@ Read it before you start.
 | `.build/release/nyaawn install` | Copy the build to `~/Library/Application Support/nyaawn/bin/nyaawn`, start it, and start it at each login. `uninstall` undoes it. |
 | `.build/release/nyaawn` | Start the app from the build, without installing it. It has no Dock icon. Stop it with Ctrl-C. It exits at once while the installed app runs. |
 | `.build/release/nyaawn demo` | Show cats for made-up sessions for about 70 seconds. Start the app first. |
+| `.build/release/nyaawn focus <session_id>` | Go to the terminal of a session, as a click on its cat does. With `--here`, do it in this process and print each step. |
 | `.build/release/nyaawn sheet out/sheet.png` | Draw every coat, part, and pose into one image. |
 | `.build/release/nyaawn snapshot out/snapshot.png` | Draw the strip at the bottom of the screen, with five made-up sessions. |
 | `.build/release/nyaawn film out/film.png` | Draw one cat frame by frame, as its session goes through every state. |
@@ -37,6 +38,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `Sources/nyaawn/Stage.swift` | What each cat does, frame by frame. |
 | `Sources/nyaawn/Sessions.swift` | The hook, the session records, and the mapping from hook events to states. |
 | `Sources/nyaawn/App.swift` | The window and the frame timer. |
+| `Sources/nyaawn/Focus.swift` | What a click on a cat does: the way to the terminal of a session. |
 | `Sources/nyaawn/Install.swift` | `install` and `uninstall`: the installed copy and the login item. |
 | `Sources/nyaawn/Tools.swift` | `sheet`, `snapshot`, `film`, and `demo`. |
 | `docs/` | The design notes, and the images in the READMEs. |
@@ -47,6 +49,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 
 - **Look at the art before the user does.** After any change to the art, draw `sheet` and `snapshot`, and look at the images yourself, at actual size (1 pixel = 3 pt) too. After a change to the motion, draw `film` as well. Then open them for the user with `open out/sheet.png`.
 - **Keep each directory's cat.** `lookFor` picks the coat and the parts from a hash of the working directory. A change to `allCoats` or to the order of the picks gives every user different cats. When a change does that, say so in the release notes.
+- **Build for every setup, not for one.** People run sessions in many terminals, multiplexers, and editors. Make the part that works in all of them first, and add what one of them needs as a small piece that the others can do without. Say which setups you tested, and which you did not.
 - **Never slow down a session.** Claude Code runs the hook on every tool call. Keep the hook to reading stdin and writing one file, register it with `"async": true`, and never print anything from it. Today it takes about 7 ms.
 - **Install only a build that you have checked.** The hooks of every session and the app on screen run the installed copy, not the build. `install` replaces both at once, and the cats walk in again.
 - **Ask before you change `~/.claude/settings.json`.** It holds the user's settings for every session, not only for this repository.
@@ -80,6 +83,9 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | login item, launch agent | ログイン項目、LaunchAgent |
 | permission prompt | 許可の確認 |
 | permission mode | 許可のモード |
+| terminal multiplexer, pane, tab | ターミナルマルチプレクサ、ペイン、タブ |
+| server, client (of a multiplexer) | サーバー、クライアント |
+| terminal device | 端末デバイス |
 | translation (of a document) | 対訳 |
 | source (of a translation) | 原文 |
 

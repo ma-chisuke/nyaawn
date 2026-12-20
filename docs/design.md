@@ -23,6 +23,7 @@ It will be open source.
 - **Small cats, and many kinds.** Both were requests from the owner. There are 24 coats, and parts such as eye shapes, folded ears, long fur, collars, and glasses combine with them.
 - **The stretch is a cat that sits up tall and yawns.** The owner found the first stretch odd. A bow with the rump raised came next, but at 16 pixels, seen from the front, it looked like a mound rather than a stretch.
 - **The strip answers three questions, in this order** (2026-12-20): which sessions call the user, which have finished and wait for the next instruction, and which still work. In the first real sessions, the owner could not tell why there were two cats, or whether a sleeping cat had anything to do with its session. So the two states that need the user each get a bubble, a cat whose session has just finished stays awake, and a working cat types on a laptop. The working cat stays in place: it is the most common state, and motion across the strip would draw the eye away from the user's work. At first the working cat played with a ball of yarn. The owner pointed out that a cat at play does not look like a session at work. The name also asks for work: it is about a cat that yawns when its work is done.
+- **A click on a cat goes to the terminal of its session, in whatever setup the session runs** (2026-12-20). The owner asked that nothing be made for their own Mac alone, where the sessions run in herdr inside iTerm2. So the app does not look for one terminal. It walks up from the Claude Code process of the session and acts on what it meets, as "How a click finds the terminal" describes. Bringing the app that hosts the session to the front works in every setup. Selecting the pane or the tab needs code for each multiplexer and each terminal app, and each such piece is small and optional.
 - **The same working directory always gets the same cat,** so that people can learn which cat belongs to which repository.
 - **The name is nyaawn** (2026-12-19). It is said like "nyaan" (ニャーン): a cat's "nya" and a "yawn", for the cat that stretches and yawns when its work is done. The owner chose it from about 40 candidates. No notable project on GitHub or Homebrew uses the name.
 - **The app runs from a copy in Application Support, and launchd starts it at login** (2026-12-20). `nyaawn install` copies the executable to `~/Library/Application Support/nyaawn/bin/nyaawn` and adds a launch agent, which starts the app at each login and again after a crash. The hooks run the same copy. Before this, the app lived in a terminal, and the hooks ran the build output, so every build changed the hook of every session at once. A launch agent needs no app bundle, so the bundle stays an open question.
@@ -57,7 +58,7 @@ The `flash` field of the record holds the time of the failure, so the app can te
 | done | Stretches and yawns, then sits under a check-mark bubble, with the name of the repository. After 10 minutes it curls up and sleeps. |
 
 A sleeping cat therefore means that nothing has happened in its session for a while.
-The pointer over a cat shows the name of its repository in full. The app reads the position of the pointer on each frame, and the window still passes every click through.
+The pointer over a cat shows the name of its repository in full. The app reads the position of the pointer on each frame.
 
 The hook events and their fields were checked against the [hooks reference](https://code.claude.com/docs/en/hooks) on 2026-12-19.
 On macOS, Claude Code runs a hook command with `sh -c`.
@@ -65,6 +66,31 @@ On macOS, Claude Code runs a hook command with `sh -c`.
 A session can end without `SessionEnd`, for example when its process is killed.
 For that case, the hook stores in the record the ID of the Claude Code process that ran it: `ownerPID` walks up from the hook's parent process and skips shells.
 The app removes a record when that process is gone, or when the record has not changed for 12 hours.
+
+## How a click finds the terminal
+
+The window takes only the clicks on what is drawn: a cat, its bubble, its label, or its laptop.
+macOS does this by itself for a transparent window, as long as `ignoresMouseEvents` is never set: it gives the window the clicks on pixels that are drawn, and passes the others to the window below.
+The first attempt set `ignoresMouseEvents` to true and turned it off while the pointer was on a cat. No click arrived that way: once the value has been true, setting it to false brings no clicks.
+
+A click belongs to the nearest cat.
+The app then walks up from the Claude Code process of that session, whose ID is in the record, from each process to the one that started it. It acts on three kinds of process:
+
+1. **The server of a terminal multiplexer that holds the session.** The app selects the pane of the session with the multiplexer's own command. It goes on from the multiplexer's client, because the pane is drawn where the client runs. The app knows tmux and herdr.
+2. **An app with windows.** The app brings it to the front, and the walk ends. This step knows nothing about the terminal, so it works with every terminal and editor.
+3. **A terminal app that can be scripted.** For iTerm2 and Terminal, an AppleScript selects the tab that runs one of the terminal devices that the walk met. macOS asks the user once whether nyaawn may control that app.
+
+The app reads the environment of the Claude Code process from the kernel when the click arrives. So the hook stores nothing for the click, and stays as fast as it was.
+
+A variable in that environment does not prove that a multiplexer holds the session.
+A multiplexer's server passes the variables of the place where it started on to everything that it runs: a tmux server that was started inside herdr gives `HERDR_PANE_ID` to all of its panes.
+So a multiplexer counts only when its server is among the processes above the session.
+For the same reason, the app that hosts the session comes from the processes. `__CFBundleIdentifier` names it only when the walk ends without an app, which happens when a server runs and no client shows it.
+
+Several clients can show one session, each in a window of its own. Then the tab script takes the window in front, so that a user who already looks at the session stays there.
+
+`nyaawn focus <session_id>` asks the running app to do what a click does. With `--here`, the command does it in its own process and prints each step.
+The app writes the steps of the last click to `~/Library/Application Support/nyaawn/focus.log`.
 
 ## How the art is built
 
@@ -78,7 +104,7 @@ The app removes a record when that process is gone, or when the record has not c
 ## Open questions
 
 - Which agents to support: Claude Code only, or Codex and others too.
-- How to ship the app: a Homebrew formula that builds it, an app bundle, or both. A bundle will matter when the app needs a permission that macOS gives to a bundle, as a click on a cat may.
+- How to ship the app: a Homebrew formula that builds it, an app bundle, or both. A bundle will matter when the app needs a permission that macOS gives to a bundle. To select a tab, a click needs the permission to control the terminal app. That worked without a bundle on the owner's Mac, but nobody has recorded how the prompt names a program that has no bundle.
 - How to install the hooks. Today `nyaawn hooks` only prints them, and `nyaawn install` leaves the settings file alone. A command that writes them must keep the order of the keys in the file, which `JSONSerialization` does not: people keep this file under version control.
 - Whether to register `SubagentStart` and `Elicitation`. The hook maps both to a state, but `nyaawn hooks` does not print them, so they never arrive.
 
@@ -100,8 +126,26 @@ Two test sessions were driven through a terminal, one in the auto permission mod
 - **The login item.** After `install`, launchd runs the app. It came back 9 seconds after `kill -9`, and a second `install` replaced it.
 - **CPU.** On an Apple M2 with a 2560 x 1664 display, the app uses 0.4% of one core with no cats, 1.0% with two cats, and 2.6% with the four cats of `demo`. It holds 12 to 17 MB of memory.
 
+### A click on a cat
+
+These were checked on 2026-12-20 on macOS 15.7, with iTerm2 3.7.10, herdr 0.9.5, Terminal, and tmux 3.8a.
+The clicks were mouse events sent through the system, and the other requests used `nyaawn focus`, which the running app carries out.
+Apart from the three real sessions, the sessions were made up: a small program ran the hook and then stayed, in place of Claude Code.
+
+- **herdr inside iTerm2.** A click on each cat of three real sessions selected the pane of its own session.
+- **Clicks next to the cats pass by.** Clicks on four empty points of the strip did not arrive at the app. A stand-in window with the same settings got the clicks on a square that it drew, also after the square had moved, and none next to it.
+- **Two windows that show one herdr server.** The window that was in front stayed in front, whichever of the two it was.
+- **Tabs of iTerm2, without a multiplexer.** With two made-up sessions in two tabs of one window, each request selected the tab of its session.
+- **Terminal.** A request brought the window of a made-up session to the front, from behind another window of Terminal and with iTerm2 active.
+- **tmux in Terminal, with a server that was started inside herdr in iTerm2.** A request selected a pane in another tmux window, and brought Terminal to the front, not iTerm2. For a pane in a tmux session that no client showed, the client switched to that session. With no client at all, iTerm2 came to the front, as the app that had started the server, and nothing more happened.
+- **Time.** A request takes about 0.3 seconds. The first request to iTerm2 took 6 seconds, and the first to Terminal took 13. During those, macOS showed its permission prompt, and the owner allowed it. Nobody wrote down what the prompt said.
+- **The environment of Apple's own programs cannot be read.** A stand-in session in `/usr/bin/perl` showed no variables, so the click could not find its multiplexer. Claude Code's environment can be read.
+
 ## Not yet verified
 
+- A click on a cat whose session runs in another terminal or editor: Ghostty, WezTerm, kitty, Alacritty, Warp, or the terminal of VS Code or of a JetBrains IDE. The app should come to the front, and the window or tab should stay as it is, because the app has no code for them. Nobody has tried one.
+- tmux in iTerm2, tmux with several clients, a multiplexer inside another, and split panes of iTerm2. Zellij and GNU Screen have no code.
+- What the permission prompt of macOS says, and a click after the user has refused it. The tab step should fail, and the app should still come to the front.
 - `StopFailure`, `PermissionDenied`, and the notification types `elicitation_dialog`, `elicitation_url_dialog`, and `agent_needs_input`. None of them occurred in the test sessions.
 
 ## Next steps
@@ -109,7 +153,7 @@ Two test sessions were driven through a terminal, one in the auto permission mod
 Real sessions are connected, and the app is installed on the owner's Mac (2026-12-20).
 The owner's `~/.claude/settings.json` has the hooks, and they run the installed copy.
 
-1. Click a cat to return to the terminal of its session. Today the window passes every click through, so it needs a way to take only the clicks on cats.
+1. Try the click on a cat in more terminals and editors, and add code where bringing the app to the front is not enough.
 2. Support several displays. Decide whether to keep the cats in place while the Spaces slide: that seems to need a private API, and nobody has tried it.
 3. Write the hooks into the settings file from a command, without changing the order of its keys.
 4. Check everything once, and prepare the READMEs for the release, with a GIF of the cats in motion. Then make the repository public again.

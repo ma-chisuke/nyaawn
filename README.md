@@ -23,6 +23,8 @@ When a session finishes its work, its cat stretches and yawns, and then waits fo
 A cat's coat and parts (eyes, ears, tail, collar, and more) come from the working directory, so a repository always gets the same cat.
 There are 24 coats.
 Point at a cat to see the name of its repository.
+Click a cat to go to the terminal of its session: nyaawn brings the app that hosts the session to the front.
+With tmux or herdr it also selects the pane, and with iTerm2 or Terminal the tab. For the tab, macOS asks once whether nyaawn may control the terminal app.
 
 > [!NOTE]
 > nyaawn is at its first version. It runs with real Claude Code sessions on its author's Mac, and nowhere else yet.
@@ -70,7 +72,7 @@ The cats are data in `Sources/nyaawn/Sprites.swift`: rows of characters, one cha
 
 ## Not yet done
 
-- Clicking a cat to return to the terminal of its session
+- Selecting the window or the tab in terminals other than iTerm2 and Terminal (today a click only brings the app to the front)
 - Displays other than the main one
 - Writing the hooks into the settings file (today they are only printed)
 - Staying in place while you switch between Spaces (today the cats are gone for a moment)

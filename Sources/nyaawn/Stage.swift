@@ -21,6 +21,7 @@ final class Cat {
     var x: Double
     var state: SessionState
     var flash: Double?
+    var pid: Int32?
     var entering = true
     var leaving = false
     var sleeping = false
@@ -75,6 +76,7 @@ final class Stage {
         for s in sessions.sorted(by: { $0.started < $1.started }) {
             if let cat = cats[s.session_id] {
                 guard !cat.leaving else { continue }
+                cat.pid = s.pid
                 if cat.state != s.state { setState(cat, s.state) }
                 if let f = s.flash, f != cat.flash {
                     cat.flash = f
@@ -89,6 +91,7 @@ final class Stage {
                               x: width + 40, state: s.state, flash: s.flash)
                 // A session that finished long before the cat came in does not announce it again.
                 cat.since = max(0, Int((Date().timeIntervalSince1970 - s.updated) * 10))
+                cat.pid = s.pid
                 cats[s.session_id] = cat
             }
         }
@@ -201,6 +204,20 @@ final class Stage {
     private func hovered(_ cat: Cat) -> Bool {
         guard let p = pointer, p.y >= 0, p.y <= Stage.height else { return false }
         return abs(Double(p.x) - cat.x) <= 30
+    }
+
+    // The cat that a click belongs to. Clicks arrive only on drawn pixels: a cat, its bubble, its label, or its laptop.
+    // So this is the nearest cat, left or right, whose session has not ended.
+    func cat(at p: CGPoint) -> Cat? {
+        cats.values.filter { !$0.leaving && abs($0.x - Double(p.x)) <= Stage.spacing }
+            .min { abs($0.x - Double(p.x)) < abs($1.x - Double(p.x)) }
+    }
+
+    func cat(id: String) -> Cat? { cats[id] }
+
+    // The cat answers a click with a short meow.
+    func poke(_ cat: Cat) {
+        cat.actions.insert(.hold(.meow, 3), at: 0)
     }
 
     func draw(_ ctx: CGContext) {

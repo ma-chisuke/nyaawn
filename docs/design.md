@@ -41,7 +41,7 @@ It will be open source.
 | Hook event | State |
 |---|---|
 | `SessionStart` | The previous state, or idle |
-| `UserPromptSubmit`, `PostToolUse`, `PostToolUseFailure`, `PermissionDenied`, `SubagentStart` | working |
+| `UserPromptSubmit`, `PostToolUse`, `PostToolUseFailure`, `PermissionDenied` | working |
 | `PreToolUse` | working, or waiting when the tool is `AskUserQuestion` |
 | `PermissionRequest`, `Elicitation` | waiting |
 | `Notification` | waiting when `notification_type` is `permission_prompt`, `elicitation_dialog`, `elicitation_url_dialog`, or `agent_needs_input`. Other types, such as `idle_prompt`, change nothing. |

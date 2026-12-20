@@ -9,7 +9,6 @@ import Testing
     ("PostToolUse", .working),
     ("PostToolUseFailure", .working),
     ("PermissionDenied", .working),
-    ("SubagentStart", .working),
     ("PermissionRequest", .waiting),
     ("Elicitation", .waiting),
     ("Stop", .done),
@@ -43,6 +42,8 @@ func anEventSetsTheState(event: String, state: SessionState) {
 
 @Test func anUnknownEventKeepsTheState() {
     #expect(nextState(event: "PreCompact", input: [:], previous: .working) == nil)
+    // The start of a subagent comes between the two events of the Agent tool call, which set working already.
+    #expect(nextState(event: "SubagentStart", input: [:], previous: .done) == nil)
 }
 
 func event(_ name: String, _ more: [String: Any] = [:]) -> [String: Any] {

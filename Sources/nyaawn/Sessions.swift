@@ -222,7 +222,7 @@ final class StopHooks {
 func nextState(event: String, input: [String: Any], previous: SessionState?) -> SessionState? {
     switch event {
     case "SessionStart": return previous ?? .idle
-    case "UserPromptSubmit", "PostToolUse", "PostToolUseFailure", "PermissionDenied", "SubagentStart":
+    case "UserPromptSubmit", "PostToolUse", "PostToolUseFailure", "PermissionDenied":
         return .working
     case "PreToolUse":
         return (input["tool_name"] as? String) == "AskUserQuestion" ? .waiting : .working

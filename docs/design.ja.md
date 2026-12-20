@@ -41,7 +41,7 @@ nyaawn は、猫の絵と動きの出来、入れやすさ、使い心地で差�
 | hook の出来事 | 状態 |
 |---|---|
 | `SessionStart` | 前の状態。なければ待機中 |
-| `UserPromptSubmit`・`PostToolUse`・`PostToolUseFailure`・`PermissionDenied`・`SubagentStart` | 作業中 |
+| `UserPromptSubmit`・`PostToolUse`・`PostToolUseFailure`・`PermissionDenied` | 作業中 |
 | `PreToolUse` | 作業中。ツールが `AskUserQuestion` なら呼んでいる |
 | `PermissionRequest`・`Elicitation` | 呼んでいる |
 | `Notification` | `notification_type` が `permission_prompt`・`elicitation_dialog`・`elicitation_url_dialog`・`agent_needs_input` のどれかなら呼んでいる。`idle_prompt` などほかの種類では変えない。 |
@@ -167,4 +167,4 @@ issue について調べたこと、試したこと、決めたことは、そ�
 本物のセッションにはつないであり、アプリは持ち主の Mac に入れてある（2026-12-20）。
 持ち主の `~/.claude/settings.json` に hook が入っていて、hook は入れた写しを実行する。
 
-<!-- i18n-source: design.md sha256:960e0cdec64eae3532a0f0a94539f1e4ab011f86b9f45d8fdef5a0480c20b60c -->
+<!-- i18n-source: design.md sha256:c35a98cb1fa0372d2352944cd41a25388cd4e190262e3ee92253322350397dba -->

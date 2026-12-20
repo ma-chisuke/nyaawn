@@ -96,9 +96,9 @@ The first attempt set `ignoresMouseEvents` to true and turned it off while the p
 A click belongs to the nearest cat.
 The app then walks up from the Claude Code process of that session, whose ID is in the record, from each process to the one that started it. It acts on three kinds of process:
 
-1. **The server of a terminal multiplexer that holds the session.** The app selects the pane of the session with the multiplexer's own command. It goes on from the multiplexer's client, because the pane is drawn where the client runs. The app knows tmux and herdr.
+1. **The server of a terminal multiplexer that holds the session.** The app selects the pane of the session with the multiplexer's own command. It goes on from the multiplexer's client, because the pane is drawn where the client runs. The app knows tmux and herdr. herdr selects a pane by its name only when it knows the agent in it. For a pane that runs something else, such as tmux with the session inside, the app brings the tab of the pane into view.
 2. **An app with windows.** The app brings it to the front, and the walk ends. This step knows nothing about the terminal, so it works with every terminal and editor.
-3. **A terminal app that can be scripted.** For iTerm2 and Terminal, an AppleScript selects the tab that runs one of the terminal devices that the walk met. macOS asks the user once whether nyaawn may control that app.
+3. **A terminal app that can be scripted.** For iTerm2 and Terminal, an AppleScript selects the tab that runs one of the terminal devices that the walk met, and in iTerm2 also the pane of a split tab. macOS asks the user once whether nyaawn may control that app. The script for iTerm2 selects the window last: iTerm2 names a tab by the place of its window in a list, and selecting a window changes that place. With the window first, the script selected a tab of another window.
 
 The app reads the environment of the Claude Code process from the kernel when the click arrives. So the hook stores nothing for the click, and stays as fast as it was.
 
@@ -108,6 +108,7 @@ So a multiplexer counts only when its server is among the processes above the se
 For the same reason, the app that hosts the session comes from the processes. `__CFBundleIdentifier` names it only when the walk ends without an app, which happens when a server runs and no client shows it.
 
 Several clients can show one session, each in a window of its own. Then the tab script takes the window in front, so that a user who already looks at the session stays there.
+tmux lists its clients. herdr does not, so the app takes the processes that run the same program as the server, have a terminal device, and hold a socket that is connected to a socket of the server. The last condition tells the clients of one server from those of another server that runs at the same time.
 
 `nyaawn focus <session_id>` asks the running app to do what a click does. With `--here`, the command does it in its own process and prints each step.
 The app writes the steps of the last click to `~/Library/Application Support/nyaawn/focus.log`.

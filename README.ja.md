@@ -24,7 +24,7 @@ nyaawn は、Claude Code のセッションごとに、Mac の画面の下にド
 毛色は24種類ある。
 ポインタを猫に重ねると、リポジトリの名前が出る。
 猫をクリックすると、そのセッションのターミナルへ移る。nyaawn は、セッションを表示しているアプリを前面に出す。
-tmux や herdr を使っていればペインも選び、iTerm2 や Terminal ではタブも選ぶ。タブを選ぶときは、nyaawn がターミナルのアプリを操作してよいかを、macOS が一度だけ尋ねる。
+tmux や herdr を使っていればペインも選び、iTerm2 や Terminal ではタブも選ぶ。iTerm2 では、分割したタブの中のペインも選ぶ。タブを選ぶときは、nyaawn がターミナルのアプリを操作してよいかを、macOS が一度だけ尋ねる。
 
 > [!NOTE]
 > nyaawn は最初の版である。作者の Mac では本物の Claude Code のセッションで動いているが、ほかの環境ではまだ動かしていない。
@@ -91,4 +91,4 @@ JSON として読めないファイルには手を付けない。
 
 [MIT](LICENSE)
 
-<!-- i18n-source: README.md sha256:77af3e3e95163b21864a6dd4508c993a4dd8529937b7f28c71f408ee537de7bf -->
+<!-- i18n-source: README.md sha256:0b4da04287cb2f173255fc6c1b39246970b1c1d69edc14dfb1c18b03a838bf96 -->

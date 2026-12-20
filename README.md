@@ -24,7 +24,7 @@ A cat's coat and parts (eyes, ears, tail, collar, and more) come from the workin
 There are 24 coats.
 Point at a cat to see the name of its repository.
 Click a cat to go to the terminal of its session: nyaawn brings the app that hosts the session to the front.
-With tmux or herdr it also selects the pane, and with iTerm2 or Terminal the tab. For the tab, macOS asks once whether nyaawn may control the terminal app.
+With tmux or herdr it also selects the pane, and with iTerm2 or Terminal the tab. In iTerm2 it selects the pane of a split tab too. For the tab, macOS asks once whether nyaawn may control the terminal app.
 
 > [!NOTE]
 > nyaawn is at its first version. It runs with real Claude Code sessions on its author's Mac, and nowhere else yet.

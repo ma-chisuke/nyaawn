@@ -95,6 +95,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | terminal multiplexer, pane, tab | ターミナルマルチプレクサ、ペイン、タブ |
 | server, client (of a multiplexer) | サーバー、クライアント |
 | terminal device | 端末デバイス |
+| socket | ソケット |
 | subagent, background task | サブエージェント、バックグラウンドのタスク |
 | issue (on GitHub) | issue |
 | translation (of a document) | 対訳 |

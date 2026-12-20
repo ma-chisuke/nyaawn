@@ -52,18 +52,44 @@ struct Multiplexer {
     let select: (_ env: [String: String], _ server: Int32) -> [Client]?
 }
 
-// The processes that run the same program as a server and have a terminal device: its clients, for a multiplexer
-// that does not list them.
+// The Unix sockets of a process: the kernel's addresses of its own sockets, and of the sockets that they are connected to.
+func unixSockets(_ pid: pid_t) -> (own: Set<UInt64>, peers: Set<UInt64>) {
+    var own: Set<UInt64> = []
+    var peers: Set<UInt64> = []
+    let size = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)
+    guard size > 0 else { return (own, peers) }
+    let stride = MemoryLayout<proc_fdinfo>.stride
+    var fds = [proc_fdinfo](repeating: proc_fdinfo(), count: Int(size) / stride + 16)
+    let got = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, &fds, Int32(fds.count * stride))
+    for fd in fds.prefix(max(0, Int(got) / stride)) where fd.proc_fdtype == UInt32(PROX_FDTYPE_SOCKET) {
+        var info = socket_fdinfo()
+        let length = Int32(MemoryLayout<socket_fdinfo>.size)
+        guard proc_pidfdinfo(pid, fd.proc_fd, PROC_PIDFDSOCKETINFO, &info, length) == length,
+              info.psi.soi_kind == Int32(SOCKINFO_UN) else { continue }
+        own.insert(info.psi.soi_pcb)
+        let peer = info.psi.soi_proto.pri_un.unsi_conn_pcb
+        if peer != 0 { peers.insert(peer) }
+    }
+    return (own, peers)
+}
+
+// The clients of a server, for a multiplexer that does not list them: the processes that run the same program as the
+// server and have a terminal device. Several servers of one program can run at once, each with clients of its own.
+// So only the processes with a socket that is connected to a socket of this server count, when there are any.
 func clients(ofProgramOf server: Int32) -> [Client] {
     guard let path = processPath(server) else { return [] }
     var pids = [pid_t](repeating: 0, count: 8192)
     let n = Int(proc_listallpids(&pids, Int32(MemoryLayout<pid_t>.size * pids.count)))
-    var out: [Client] = []
+    let sockets = unixSockets(server).own
+    var all: [Client] = []
+    var connected: [Client] = []
     for p in pids.prefix(max(0, n)).sorted() where p != server {
         guard let tty = procInfo(p)?.tty, processPath(p) == path else { continue }
-        out.append(Client(tty: "/dev/\(tty)", pid: p))
+        let client = Client(tty: "/dev/\(tty)", pid: p)
+        all.append(client)
+        if !unixSockets(p).peers.isDisjoint(with: sockets) { connected.append(client) }
     }
-    return out
+    return connected.isEmpty ? all : connected
 }
 
 // TMUX is "socket,server pid,session".
@@ -98,7 +124,16 @@ func selectHerdrPane(_ env: [String: String], _ server: Int32) -> [Client]? {
     guard let pane = env["HERDR_PANE_ID"] else { return nil }
     guard let bin = env["HERDR_BIN_PATH"].flatMap({ FileManager.default.isExecutableFile(atPath: $0) ? $0 : nil }) ?? findCommand("herdr") else { return nil }
     let socket: [String: String] = env["HERDR_SOCKET_PATH"].map { ["HERDR_SOCKET_PATH": $0] } ?? [:]
-    return runCommand(bin, ["agent", "focus", pane], env: socket).status == 0 ? clients(ofProgramOf: server) : nil
+    func run(_ args: [String]) -> (status: Int32, out: String) { runCommand(bin, args, env: socket) }
+    // herdr focuses a pane by its name only when it knows the agent in it. A pane that runs something else, such as
+    // tmux with the session inside, has no such command, so bring its tab into view.
+    if run(["agent", "focus", pane]).status != 0 {
+        guard let json = try? JSONSerialization.jsonObject(with: Data(run(["pane", "get", pane]).out.utf8)) as? [String: Any],
+              let found = (json["result"] as? [String: Any])?["pane"] as? [String: Any],
+              let tab = found["tab_id"] as? String,
+              run(["tab", "focus", tab]).status == 0 else { return nil }
+    }
+    return clients(ofProgramOf: server)
 }
 
 let multiplexers: [Multiplexer] = [
@@ -113,6 +148,9 @@ let multiplexers: [Multiplexer] = [
 // macOS asks the user once whether nyaawn may control the terminal app.
 let tabScripts: [String: String] = [
     // iTerm2 does not list its windows from front to back, so the script tries the current window first.
+    // It selects the window last. `w`, `t`, and `s` name a window by its place in the list of windows, and selecting
+    // a window changes that place: with the window first, the other two acted on another window. The tab comes
+    // before the pane, because selecting a tab shows the pane that was selected in it before.
     "com.googlecode.iterm2": """
     on run argv
         tell application id "com.googlecode.iterm2"
@@ -131,9 +169,9 @@ let tabScripts: [String: String] = [
             repeat with t in tabs of w
                 repeat with s in sessions of t
                     if devices contains (tty of s) then
-                        tell w to select
                         tell t to select
                         tell s to select
+                        tell w to select
                         return true
                     end if
                 end repeat

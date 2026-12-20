@@ -208,16 +208,20 @@ func makeGIF(_ path: String) {
     let now = Date().timeIntervalSince1970
     var records: [String: SessionRecord] = [:]
     var changes = 0.0
+    // The directories are chosen for their cats, so that the READMEs show coats that differ:
+    // a tuxedo, an orange tabby, a gray tabby, and a white cat with odd eyes.
+    let paths = ["web-app": "/Users/me/web-app", "api-server": "/Users/me/Developer/api-server",
+                 "docs": "/Users/me/work/docs", "shop": "/Users/me/repos/shop"]
     func set(_ dir: String, _ s: SessionState, flash: Bool = false, compacted: Bool = false) {
         changes += 1
         let old = records[dir]
-        records[dir] = SessionRecord(session_id: dir, cwd: "/Users/me/src/\(dir)", state: s, event: "", updated: now,
+        records[dir] = SessionRecord(session_id: dir, cwd: paths[dir]!, state: s, event: "", updated: now,
                                      started: old?.started ?? now + changes, pid: nil,
                                      flash: flash ? now + changes : old?.flash,
                                      compacted: compacted ? now + changes : old?.compacted)
     }
     // Three cats work when the GIF begins, with a free place between them: a fourth one sat there and has left.
-    for dir in ["web-app", "api-server", "docs", "infra"] { set(dir, .working) }
+    for dir in ["web-app", "api-server", "docs", "shop"] { set(dir, .working) }
     stage.sync(Array(records.values))
     for _ in 0..<150 { stage.tick() }
     records["api-server"] = nil
@@ -231,8 +235,8 @@ func makeGIF(_ path: String) {
         (9.5, { set("api-server", .working, flash: true) }),
         (12, { set("api-server", .done) }),
         (15, { set("docs", .working, compacted: true) }),
-        (19.5, { set("infra", .limited) }),
-        (26, { set("infra", .working) }),
+        (19.5, { set("shop", .limited) }),
+        (26, { set("shop", .working) }),
         (27.5, { records["api-server"] = nil }),
     ]
     let frames = 340

@@ -264,3 +264,20 @@ extension TestsThatStartProcesses {
     let parts = version.split(separator: ".", omittingEmptySubsequences: false)
     #expect(parts.count == 3 && parts.allSatisfy { Int($0) != nil && String(Int($0)!) == $0 })
 }
+
+@Test func aLaunchAgentThatSaysTheSameIsNotWrittenAgain() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nyaawn-test-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let file = dir.appendingPathComponent("agent.plist")
+    let plist = launchAgent(program: "/Applications/Some Folder/nyaawn")
+    #expect(!isLaunchAgent(at: file, plist))
+    // The same content, in either format of a property list.
+    for format in [PropertyListSerialization.PropertyListFormat.xml, .binary] {
+        try PropertyListSerialization.data(fromPropertyList: plist, format: format, options: 0).write(to: file)
+        #expect(isLaunchAgent(at: file, plist))
+        #expect(!isLaunchAgent(at: file, launchAgent(program: "/another/place/nyaawn")))
+    }
+    try Data("not a property list".utf8).write(to: file)
+    #expect(!isLaunchAgent(at: file, plist))
+}

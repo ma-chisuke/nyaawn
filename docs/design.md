@@ -150,6 +150,7 @@ Two test sessions were driven through a terminal, one in the auto permission mod
 - **A running session picks up new hooks.** The session that added the hooks to `settings.json` sent events from its next tool call, without a restart.
 - **The cats show over a full-screen app and on another Space.** The owner's screen recording shows both. While the Spaces slide, the cats are gone for about 0.3 seconds: the window is drawn in only one Space at a time, and comes in with the new one.
 - **The login item.** After `install`, launchd runs the app. It came back 9 seconds after `kill -9`, and a second `install` replaced it.
+- **The notice "Background Items Added"** (2026-12-20, macOS 15). macOS showed it after every `install` of a new build, 10 seconds later. The system log shows when: macOS reads a launch agent again when its file is written, and posts the notice when the executable has another signature by then. Stopping and starting the agent, writing the same file again, and replacing the executable did not post it, each alone. So `install` writes the file only when it would say something else, and three installs of executables that differ posted nothing. The first install still shows the notice once, as it should. Not seen: whether macOS posts it at the next login after an upgrade.
 - **CPU.** On an Apple M2 with a 2560 x 1664 display, the app uses 0.4% of one core with no cats, 1.0% with two cats, and 2.6% with the four cats of `demo`. It holds 12 to 17 MB of memory.
 
 ### A click on a cat

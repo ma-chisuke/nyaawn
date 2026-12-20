@@ -50,6 +50,26 @@ func fail(_ message: String) -> Never {
     exit(1)
 }
 
+// The launch agent that starts the app at login.
+func launchAgent(program: String) -> [String: Any] {
+    [
+        "Label": Installed.label,
+        "ProgramArguments": [program],
+        "RunAtLoad": true,
+        // Start again after a crash, but not after the app exits by itself.
+        "KeepAlive": ["SuccessfulExit": false],
+        "ProcessType": "Interactive",
+        "LimitLoadToSessionType": "Aqua",
+    ]
+}
+
+// Whether the file at `url` holds this launch agent, whatever its formatting.
+func isLaunchAgent(at url: URL, _ plist: [String: Any]) -> Bool {
+    guard let data = try? Data(contentsOf: url),
+          let found = try? PropertyListSerialization.propertyList(from: data, format: nil) as? NSDictionary else { return false }
+    return found.isEqual(to: plist)
+}
+
 // `hooks` says whether to add the hooks to the settings file of Claude Code. nil means: ask, if there is a terminal.
 func runInstall(hooks: Bool?) -> Never {
     let fm = FileManager.default
@@ -65,17 +85,13 @@ func runInstall(hooks: Bool?) -> Never {
             try fm.copyItem(at: exe, to: tmp)
             guard rename(tmp.path, dest.path) == 0 else { try? fm.removeItem(at: tmp); fail("nyaawn: cannot write \(dest.path)") }
         }
-        let plist: [String: Any] = [
-            "Label": Installed.label,
-            "ProgramArguments": [dest.path],
-            "RunAtLoad": true,
-            // Start again after a crash, but not after the app exits by itself.
-            "KeepAlive": ["SuccessfulExit": false],
-            "ProcessType": "Interactive",
-            "LimitLoadToSessionType": "Aqua",
-        ]
-        try fm.createDirectory(at: Installed.agent.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(to: Installed.agent, options: .atomic)
+        // macOS reads a launch agent again when its file is written, and when the executable is another one by then,
+        // it shows "Background Items Added" once more. So an upgrade leaves a file alone that already says the same.
+        let plist = launchAgent(program: dest.path)
+        if !isLaunchAgent(at: Installed.agent, plist) {
+            try fm.createDirectory(at: Installed.agent.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(to: Installed.agent, options: .atomic)
+        }
     } catch {
         fail("nyaawn: \(error.localizedDescription)")
     }

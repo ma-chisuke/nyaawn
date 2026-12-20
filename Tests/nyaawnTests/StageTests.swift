@@ -72,3 +72,11 @@ private func stageWithACat(_ state: SessionState, compacted: Double? = nil) -> S
         #expect(z(flipped) == letter)
     }
 }
+
+@Test func aCatThatWaitsForALimitStaysAwake() {
+    let stage = stageWithACat(.limited)
+    // Long past the time after which an idle cat or one that has finished naps.
+    for _ in 0..<(max(Stage.idleNap, Stage.doneNap) + 200) { stage.tick() }
+    let cat = stage.cat(id: "s1")!
+    #expect(!cat.sleeping && (cat.pose == .sit || cat.pose == .blink))
+}

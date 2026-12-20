@@ -111,6 +111,25 @@ let earlier = SessionRecord(session_id: "s1", cwd: "/work/site", state: .working
     #expect(next.flash == 200)
 }
 
+@Test func aLimitMakesTheSessionLimitedUntilItGoesOn() throws {
+    let limit = event("StopFailure", ["error": "rate_limit", "error_details": "429 Too Many Requests"])
+    let stopped = try #require(nextRecord(input: limit, previous: earlier, now: 200) { 7 })
+    // No bristle: the cat waits under an hourglass.
+    #expect(stopped.state == .limited && stopped.flash == nil)
+    // A notification leaves it there, and the next prompt, typed or sent by Claude Code after the reset, ends it.
+    let idle = try #require(nextRecord(input: event("Notification", ["notification_type": "idle_prompt"]), previous: stopped, now: 210) { 7 })
+    #expect(idle.state == .limited)
+    let resumed = try #require(nextRecord(input: event("UserPromptSubmit"), previous: idle, now: 9000) { 7 })
+    #expect(resumed.state == .working)
+    // Any other error ends the turn as before: the cat bristles, and the session counts as done.
+    for error in ["server_error", "authentication_failed", "billing_error", "max_output_tokens", "model_not_found", "unknown"] {
+        let failed = try #require(nextRecord(input: event("StopFailure", ["error": error]), previous: earlier, now: 200) { 7 })
+        #expect(failed.state == .done && failed.flash == 200)
+    }
+    let plain = try #require(nextRecord(input: event("StopFailure"), previous: earlier, now: 200) { 7 })
+    #expect(plain.state == .done && plain.flash == 200)
+}
+
 @Test func aCompactionMarksItsTimeAndKeepsTheState() throws {
     // Claude Code sends SessionStart with the source "compact" after a compaction, in the middle of a session.
     let compacted = try #require(nextRecord(input: event("SessionStart", ["source": "compact"]), previous: earlier, now: 200) { 7 })

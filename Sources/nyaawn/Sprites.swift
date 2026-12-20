@@ -650,8 +650,9 @@ func drawSprite(_ ctx: CGContext, _ px: Pixels, centerX: CGFloat, bottom: CGFloa
     ctx.setShouldAntialias(true)
 }
 
-// The bubbles over the head of a cat: "!" when its session waits for the user, a check mark when it has finished.
-enum Bubble { case call, done }
+// The bubbles over the head of a cat: "!" when its session waits for the user, a check mark when it has finished,
+// and an hourglass when it waits for a limit to be over. The number says where the sand of the hourglass is.
+enum Bubble { case call, done, limit(Int) }
 
 let bubbleRows = [
     ".kkkkkkk.",
@@ -681,8 +682,31 @@ let doneBubbleRows = [
     "..k......",
 ]
 
+// The hourglass: 0, the sand is in the upper half. 1, it runs. 2, it is in the lower half.
+func limitBubbleRows(_ sand: Int) -> [String] {
+    let upper = sand < 2 ? "a" : "w", lower = sand > 0 ? "a" : "w"
+    return [
+        ".kkkkkkk.",
+        "kwwwwwwwk",
+        "kwhhhhhwk",
+        "kwwh\(upper)hwwk",
+        "kwww\(sand == 1 ? "a" : "h")wwwk",
+        "kwwh\(lower)hwwk",
+        "kwhhhhhwk",
+        "kwwwwwwwk",
+        ".kkwkkkk.",
+        "..kk.....",
+        "..k......",
+    ]
+}
+
 func drawBubble(_ ctx: CGContext, _ kind: Bubble = .call, left: CGFloat, bottom: CGFloat, scale s: CGFloat) {
-    let rows = kind == .call ? bubbleRows : doneBubbleRows
+    let rows: [String]
+    switch kind {
+    case .call: rows = bubbleRows
+    case .done: rows = doneBubbleRows
+    case .limit(let sand): rows = limitBubbleRows(sand)
+    }
     let y0 = bottom - CGFloat(rows.count) * s
     ctx.setShouldAntialias(false)
     for (y, row) in rows.enumerated() {
@@ -693,6 +717,8 @@ func drawBubble(_ ctx: CGContext, _ kind: Bubble = .call, left: CGFloat, bottom:
             case "w": v = 0xFFFFFF
             case "r": v = 0xE0533C
             case "g": v = 0x3E9E5F
+            case "h": v = 0x3A3540
+            case "a": v = 0xE0A030
             default: continue
             }
             ctx.setFillColor(col(v))

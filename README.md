@@ -17,6 +17,7 @@ When a session finishes its work, its cat stretches and yawns, and then waits fo
 | asks for permission or for an answer | meows under a "!" bubble, with the name of the repository |
 | has a tool call that fails | bristles |
 | compacts its context | coughs up a hairball |
+| stops at a usage limit | waits under an hourglass bubble, with the name of the repository |
 | finishes a response | stretches and yawns, then sits under a check-mark bubble, with the name of the repository |
 | has had nothing to do for a while | curls up and sleeps |
 | ends | walks off to the right |

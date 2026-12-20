@@ -92,7 +92,10 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | strip (at the bottom of the screen) | 帯 |
 | hook, hook event | hook、hook の出来事 |
 | record (of a session) | 記録 |
-| idle, working, waiting, done (states of a session) | 待機中、作業中、呼んでいる、終わった |
+| idle, working, waiting, done, limited (states of a session) | 待機中、作業中、呼んでいる、終わった、リミット待ち |
+| usage limit, rate limit | 使用量のリミット、レート制限 |
+| hourglass | 砂時計 |
+| transcript (of a session) | トランスクリプト |
 | made-up session | 作り物のセッション |
 | installed copy | 入れた写し |
 | login item, launch agent | ログイン項目、LaunchAgent |

@@ -161,6 +161,7 @@ func makeFilm(_ path: String) {
         ("idle", .idle, "-", 1), ("idle, after three minutes", .idle, "z", 1), ("working", .working, "-", 4), ("waiting", .waiting, "-", 1),
         ("working, after a failure", .working, "f", 1), ("working, after a compaction", .working, "c", 2),
         ("done", .done, "-", 1), ("done, after a compaction", .done, "c", 2), ("done, after ten minutes", .done, "z", 1),
+        ("stopped at a limit", .limited, "-", 2),
     ]
     let perRow = 30, cellW: CGFloat = 130, labelH: CGFloat = 18
     let rowH = Stage.height + labelH
@@ -252,8 +253,10 @@ func runDemo() -> Never {
         (31, { set("c", "docs", .waiting) }),
         (33, { set("d", "infra", .working, compacted: true) }),
         (36, { set("c", "docs", .working) }),
+        (38, { set("d", "infra", .limited) }),
         (40, { set("c", "docs", .done) }),
         (46, { removeRecord("demo-b") }),
+        (47, { set("d", "infra", .working) }),
         (52, { set("d", "infra", .done) }),
         (62, { for id in ["a", "c", "d"] { removeRecord("demo-\(id)") } }),
     ]

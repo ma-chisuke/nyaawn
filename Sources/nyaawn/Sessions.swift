@@ -2,7 +2,8 @@
 import Darwin
 import Foundation
 
-enum SessionState: String, Codable { case idle, working, waiting, done }
+// limited: the session stopped at a usage limit or a rate limit, and goes on when the limit is over.
+enum SessionState: String, Codable { case idle, working, waiting, done, limited }
 
 struct SessionRecord: Codable {
     var session_id: String
@@ -237,6 +238,11 @@ func waitsForSubagent(_ input: [String: Any]) -> Bool {
     return tasks.contains { ($0["type"] as? String) == "subagent" && ($0["status"] as? String) == "running" }
 }
 
+// Whether a turn ended because of a limit: a usage limit of a subscription, or a rate limit of the API.
+func isLimit(_ input: [String: Any]) -> Bool {
+    (input["hook_event_name"] as? String) == "StopFailure" && (input["error"] as? String) == "rate_limit"
+}
+
 // Maps a hook event to a state. nil means: keep the current state.
 func nextState(event: String, input: [String: Any], previous: SessionState?) -> SessionState? {
     switch event {
@@ -257,7 +263,7 @@ func nextState(event: String, input: [String: Any], previous: SessionState?) -> 
     case "Stop":
         return waitsForSubagent(input) ? .working : .done
     case "StopFailure":
-        return .done
+        return isLimit(input) ? .limited : .done
     case "Interrupt":
         return .idle
     default:
@@ -272,7 +278,8 @@ func nextRecord(input: [String: Any], previous: SessionRecord?, now: Double, pid
     // Async hooks can finish out of order, so never overwrite a newer record.
     if let p = previous, p.updated > now { return nil }
     guard let state = nextState(event: event, input: input, previous: previous?.state) ?? previous?.state else { return nil }
-    let failed = event == "PostToolUseFailure" || event == "StopFailure"
+    // A limit is no failure to bristle at: the cat waits under an hourglass.
+    let failed = event == "PostToolUseFailure" || (event == "StopFailure" && !isLimit(input))
     // After a compaction, typed or automatic, Claude Code sends SessionStart with this source.
     let compacted = event == "SessionStart" && (input["source"] as? String) == "compact"
     return SessionRecord(

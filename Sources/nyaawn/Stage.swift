@@ -219,6 +219,9 @@ final class Stage {
             return work()
         case .waiting:
             return [.hold(.meow, 4), .hold(.sit, 3), .hold(.meow, 4), .hold(.sit, 10)]
+        case .limited:
+            // It waits, awake, so that the hourglass stays over a cat that sits.
+            return [.hold(.sit, Int.random(in: 20...60)), .hold(.blink, 1)]
         case .done:
             if cat.sleeping || cat.since > Stage.doneNap { return nap(cat) }
             if !cat.announced { return [.hold(.sit, 3), .hold(.stretch, 16), .hold(.sit, 2), .announce] }
@@ -259,12 +262,15 @@ final class Stage {
         for cat in shown {
             let calls = cat.state == .waiting
             let finished = cat.state == .done && cat.announced && !cat.sleeping
+            let limited = cat.state == .limited
             let full = hovered(cat)
-            if calls || finished {
+            if calls || finished || limited {
                 let lift: CGFloat = calls && (cat.age / 5) % 2 == 1 ? -3 : 0
                 let left = CGFloat(cat.x) + 8
                 let bottom = ground - 46 + lift
-                drawBubble(ctx, calls ? .call : .done, left: left, bottom: bottom, scale: Stage.scale)
+                // The sand takes three seconds: above, running, below. It moves slowly, so that it does not draw the eye.
+                let sand = [0, 0, 0, 1, 2, 2][(cat.age / 5) % 6]
+                drawBubble(ctx, calls ? .call : limited ? .limit(sand) : .done, left: left, bottom: bottom, scale: Stage.scale)
                 drawLabel(ctx, cat.label, centerX: left + 13, baseline: bottom - 33 - 6, maxWidth: full ? nil : Stage.labelWidth)
             } else if full {
                 let top = ground - CGFloat(cat.pixels(cat.pose).count) * Stage.scale

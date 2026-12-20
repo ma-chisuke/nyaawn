@@ -68,7 +68,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - **ユーザーの設定ファイルは、テキストのまま変える。** このファイルをバージョン管理している人がいる。`Settings.swift` は、位置を突き止めた場所でだけテキストを足したり消したりする。そのため、キーの順番もファイルの書式も変わらず、`hooks remove` のあとのファイルは足す前と同じになる。ファイルを辞書に読み込んで書き戻す方法は使わない。
 - **残っている作業は GitHub の issue にする。** 作業、わかっている不具合、決めていないこと、まだ確かめていないことは、文書の中の一覧に足さず、issue にする。issue は英語で書く。issue について調べたこと、試したこと、決めたことは、`docs/design.md` ではなく、その issue のコメントに書く。片がついたら issue を閉じる。`docs/design.md` を変えるのは、アプリの仕組みが変わったときである。
 - 既存の作品やキャラクター（Nyan Cat など）に似せた絵や名前にしない。
-- このリポジトリはいずれ公開する。issue とそのコメントも公開される。そのどれにも、公開してはいけないものを入れない。実名、GitHub の noreply 以外のメールアドレス、自分のマシンのパスやファイル、そのマシンにあるほかのプロジェクトの名前や中身がそれにあたる。
+- このリポジトリは公開している。issue とそのコメントも公開されている。そのどれにも、公開してはいけないものを入れない。実名、GitHub の noreply 以外のメールアドレス、自分のマシンのパスやファイル、そのマシンにあるほかのプロジェクトの名前や中身がそれにあたる。
 
 ## 言語
 
@@ -124,6 +124,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - コミットメッセージは、命令形の件名と、理由を書いた本文にする。
 - コミットの作成者は ma-chisuke で、メールアドレスは GitHub の noreply のものにする。このクローンのローカルの Git の設定で、どちらも設定してある。
 - push は、ユーザーの了承を得てからにする。
+- `main` に変更を入れられるのはプルリクエストだけで、そのチェック `test` が通ったあとに限る。作業はブランチで行う。`main` への push と force push、リリースのタグの付け替えは、誰にもできない。
 
 ## リリース
 
@@ -133,4 +134,4 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - そのあと、リリースの `nyaawn.rb` を、tap（`ma-chisuke/homebrew-nyaawn`）の `Formula/nyaawn.rb` に写す。
 - formula と `scripts/install.sh` がダウンロードできるのは、公開リポジトリの、公開したリリースだけである。その前に試すには、`scripts/release.sh` が作ったファイルを渡す。スクリプトには、`NYAAWN_RELEASE_URL` に `out/release` の `file://` の URL を設定する。formula は、`url` をそのような URL にして、`brew tap-new` で作った tap に置き、試したあとで tap を消す。
 
-<!-- i18n-source: AGENTS.md sha256:ed14c4b60ef155478b539055c62ac2ea5f4ff97eea152c79732773d825dea4ed -->
+<!-- i18n-source: AGENTS.md sha256:97b87c7cac5e0f1a2a3cd5e41061b427ddcbba1d3c2121e5cce5dcf800074389 -->

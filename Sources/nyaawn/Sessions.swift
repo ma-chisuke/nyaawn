@@ -277,13 +277,9 @@ func runHook() -> Never {
 
 // Prints the hooks to add to settings.json. They run the installed copy when there is one, and this executable otherwise.
 func printHooks() {
-    let installed = Installed.binary.path
-    let exe = FileManager.default.isExecutableFile(atPath: installed) ? installed : (Bundle.main.executablePath ?? CommandLine.arguments[0])
-    let events = ["SessionStart", "SessionEnd", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure",
-                  "PermissionRequest", "PermissionDenied", "Notification", "Stop", "StopFailure", "Interrupt"]
     var hooks: [String: Any] = [:]
-    for e in events {
-        hooks[e] = [["hooks": [["type": "command", "command": "'\(exe)' hook", "async": true, "timeout": 10]]]]
+    for e in hookEvents {
+        hooks[e] = [["hooks": [["type": "command", "command": hookCommand(), "async": true, "timeout": 10]]]]
     }
     let obj: [String: Any] = ["hooks": hooks]
     let data = try! JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])

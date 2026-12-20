@@ -35,26 +35,35 @@ Swift 5.9 以降（Xcode のコマンドラインツールでよい）と macOS 
 
 ```sh
 swift build -c release
-.build/release/nyaawn install  # ビルドを入れてアプリを起動し、ログインのたびに起動するようにする
+.build/release/nyaawn install  # ビルドを入れてアプリを起動し、ログインのたびに起動するようにする。Claude Code とつなぐかも尋ねる
 .build/release/nyaawn demo     # 作り物のセッションで約1分、猫を出す
 ```
 
 アプリは Dock にアイコンを出さない。
 `nyaawn install` は、実行ファイルを `~/Library/Application Support/nyaawn/bin/nyaawn` に写し、LaunchAgent を足す。LaunchAgent は、ログインのたびと、アプリが異常終了したあとに、アプリを起動する。
 ビルドし直したら、もう一度実行して新しいビルドを入れる。
-`nyaawn uninstall` は、アプリを止めて、この2つを消す。
+`nyaawn uninstall` は、アプリを止めて、この2つを消す。hook も外すかどうかを尋ねる。
 
 入れずにビルドを試すには `.build/release/nyaawn` を実行し、Ctrl-C で止める。
 
 ## Claude Code とつなぐ
 
-`nyaawn hooks` は、Claude Code の設定（`~/.claude/settings.json`）に足す hook を表示する。
-これを設定に足すと、すべてのセッションの出来事が猫に届く。
-hook は入れた写しを実行するので、あとでビルドし直しても、それを入れるまで hook は変わらない。
+Claude Code は、設定ファイル（`~/.claude/settings.json`）の hook を通して、セッションの様子を nyaawn に知らせる。
+`nyaawn install` は、hook を足すかどうかを尋ねる。自分で足したり外したりもできる。
 
 ```sh
-.build/release/nyaawn hooks
+.build/release/nyaawn hooks add     # 設定ファイルに hook を足す。
+.build/release/nyaawn hooks remove  # 足した hook を外す。
+.build/release/nyaawn hooks         # 表示だけする。手で足すときに使う。
 ```
+
+hook が入ると、すべてのセッションの出来事が猫に届く。
+hook は入れた写しを実行するので、あとでビルドし直しても、それを入れるまで hook は変わらない。
+
+`hooks add` は、ファイルのほかの部分を変えない。キーの順番と書式はそのままで、hook はそれぞれの出来事の最後に足す。そのため、差分には足した行だけが出る。
+`hooks remove` は、その hook だけを外す。ファイルは足す前の内容に戻る。
+どちらもシンボリックリンクをたどり、変える前のファイルを `~/Library/Application Support/nyaawn/settings.backup.json` に残す。
+JSON として読めないファイルには手を付けない。
 
 - どの hook も `nyaawn hook` を実行する。標準入力から出来事の JSON を読み、`~/Library/Application Support/nyaawn/sessions/` にセッションの記録を書き、何も出力しない。
 - hook には `"async": true` を付けてあるので、Claude Code は hook の終わりを待たない。
@@ -76,11 +85,10 @@ hook は入れた写しを実行するので、あとでビルドし直しても
 
 - iTerm2 と Terminal 以外のターミナルで、窓やタブを選ぶこと（いまのクリックは、アプリを前面に出すだけ）
 - メイン以外のディスプレイ
-- 設定ファイルへの hook の書き込み（いまは表示するだけ）
 - 操作スペースを切り替えるあいだも猫をその場に出しておくこと（いまは一瞬消える）
 
 ## ライセンス
 
 [MIT](LICENSE)
 
-<!-- i18n-source: README.md sha256:04e83111bf25e9e2aa85ab572035a212cc2e479bed70b772b43525a4903a61b3 -->
+<!-- i18n-source: README.md sha256:77af3e3e95163b21864a6dd4508c993a4dd8529937b7f28c71f408ee537de7bf -->

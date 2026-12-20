@@ -12,7 +12,7 @@ Read it before you start.
 | Command | Use |
 |---|---|
 | `swift build -c release` | Build `.build/release/nyaawn`. The first build takes about 3 minutes, later ones a few seconds. |
-| `.build/release/nyaawn install` | Copy the build to `~/Library/Application Support/nyaawn/bin/nyaawn`, start it, and start it at each login. `uninstall` undoes it. |
+| `.build/release/nyaawn install` | Copy the build to `~/Library/Application Support/nyaawn/bin/nyaawn`, start it, and start it at each login. `uninstall` undoes it. On a terminal, both ask before they change the hooks in the settings file. Without a terminal, they leave the file alone, unless you pass `--hooks`. |
 | `.build/release/nyaawn` | Start the app from the build, without installing it. It has no Dock icon. Stop it with Ctrl-C. It exits at once while the installed app runs. |
 | `.build/release/nyaawn watch` | Print each session's state as it changes: the one in its record, and the one that its cat shows. Stop it with Ctrl-C. |
 | `.build/release/nyaawn demo` | Show cats for made-up sessions for about 70 seconds. Start the app first. |
@@ -20,7 +20,7 @@ Read it before you start.
 | `.build/release/nyaawn sheet out/sheet.png` | Draw every coat, part, and pose into one image. |
 | `.build/release/nyaawn snapshot out/snapshot.png` | Draw the strip at the bottom of the screen, with five made-up sessions. |
 | `.build/release/nyaawn film out/film.png` | Draw one cat frame by frame, as its session goes through every state. |
-| `.build/release/nyaawn hooks` | Print the hooks to add to `~/.claude/settings.json`. |
+| `.build/release/nyaawn hooks` | Print the hooks that connect Claude Code. `hooks add <file>` writes them into a settings file, and `hooks remove <file>` takes them out. Without a file, both change `~/.claude/settings.json`. |
 | `scripts/i18n.sh` | Check that each Japanese translation is up to date with its English file. |
 
 There are no tests yet.
@@ -41,6 +41,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `Sources/nyaawn/Sessions.swift` | The hook, the session records, and the mapping from hook events to states. |
 | `Sources/nyaawn/App.swift` | The window and the frame timer. |
 | `Sources/nyaawn/Focus.swift` | What a click on a cat does: the way to the terminal of a session. |
+| `Sources/nyaawn/Settings.swift` | `hooks add` and `hooks remove`: changes to the settings file of Claude Code, as text. |
 | `Sources/nyaawn/Install.swift` | `install` and `uninstall`: the installed copy and the login item. |
 | `Sources/nyaawn/Tools.swift` | `sheet`, `snapshot`, `film`, and `demo`. |
 | `docs/` | The design notes, and the images in the READMEs. |
@@ -54,7 +55,8 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - **Build for every setup, not for one.** People run sessions in many terminals, multiplexers, and editors. Make the part that works in all of them first, and add what one of them needs as a small piece that the others can do without. Say which setups you tested, and which you did not.
 - **Never slow down a session.** Claude Code runs the hook on every tool call. Keep the hook to reading stdin and writing one file, register it with `"async": true`, and never print anything from it. Today it takes about 7 ms.
 - **Install only a build that you have checked.** The hooks of every session and the app on screen run the installed copy, not the build. `install` replaces both at once, and the cats walk in again.
-- **Ask before you change `~/.claude/settings.json`.** It holds the user's settings for every session, not only for this repository.
+- **Ask before you change `~/.claude/settings.json`.** It holds the user's settings for every session, not only for this repository. To try `hooks add`, `hooks remove`, or `install --hooks`, give a copy of the file, or set `CLAUDE_CONFIG_DIR` to a scratch folder.
+- **Change a user's settings file as text.** People keep it under version control. `Settings.swift` inserts and deletes text at the places that it has located, so the keys keep their order and the file its formatting, and `hooks remove` gives back the file as it was. Do not read the file into a dictionary and write it back.
 - **Keep open work in the issues on GitHub.** A task, a known fault, an open question, or something that is not yet verified is an issue, not an entry in a list in a document. Write issues in English. Record what you find, try, or decide for an issue in a comment on that issue, not in `docs/design.md`, and close the issue when it is settled. `docs/design.md` changes when the way the app works changes.
 - Do not draw or name the cats after an existing work or character, such as Nyan Cat.
 - This repository will be public, and so will its issues and their comments. Keep out of all of them what must not be public: real names, email addresses other than GitHub's noreply addresses, paths or files from your own machine, and the names or contents of other projects on it.

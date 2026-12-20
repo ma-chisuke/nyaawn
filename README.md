@@ -35,26 +35,35 @@ You need Swift 5.9 or later (the Xcode Command Line Tools are enough) and macOS 
 
 ```sh
 swift build -c release
-.build/release/nyaawn install  # Install the build, start the app, and start it at each login.
+.build/release/nyaawn install  # Install the build, start the app, start it at each login, and offer to connect Claude Code.
 .build/release/nyaawn demo     # Show cats for made-up sessions for about a minute.
 ```
 
 The app has no Dock icon.
 `nyaawn install` copies the executable to `~/Library/Application Support/nyaawn/bin/nyaawn` and adds a launch agent, which starts the app at each login and again after a crash.
 Run it again after a build to install the new build.
-`nyaawn uninstall` stops the app and removes both.
+`nyaawn uninstall` stops the app and removes both. It asks whether to remove the hooks too.
 
 To try a build without installing it, run `.build/release/nyaawn`, and stop it with Ctrl-C.
 
 ## Connect Claude Code
 
-`nyaawn hooks` prints the hooks to add to your Claude Code settings (`~/.claude/settings.json`).
-Once they are there, the events of every session reach the cats.
-The hooks run the installed copy, so a later build does not change them until you install it.
+Claude Code tells nyaawn about its sessions through hooks in its settings file (`~/.claude/settings.json`).
+`nyaawn install` asks whether to add them. You can also add and remove them yourself:
 
 ```sh
-.build/release/nyaawn hooks
+.build/release/nyaawn hooks add     # Add the hooks to the settings file.
+.build/release/nyaawn hooks remove  # Remove them again.
+.build/release/nyaawn hooks         # Only print them, to add them by hand.
 ```
+
+Once the hooks are there, the events of every session reach the cats.
+The hooks run the installed copy, so a later build does not change them until you install it.
+
+`hooks add` changes nothing else in the file. It keeps the order of your keys and your formatting, and adds its hooks at the end of each event, so a diff shows only added lines.
+`hooks remove` takes out exactly those hooks, which gives back the file as it was.
+Both follow a symbolic link, and save the file as it was before to `~/Library/Application Support/nyaawn/settings.backup.json`.
+A file that is not plain JSON is left alone.
 
 - Each hook runs `nyaawn hook`. It reads the event's JSON from stdin, writes a record for the session in `~/Library/Application Support/nyaawn/sessions/`, and prints nothing.
 - The hooks have `"async": true`, so Claude Code does not wait for them.
@@ -76,7 +85,6 @@ The [issues](https://github.com/ma-chisuke/nyaawn/issues) hold the open work. Th
 
 - Selecting the window or the tab in terminals other than iTerm2 and Terminal (today a click only brings the app to the front)
 - Displays other than the main one
-- Writing the hooks into the settings file (today they are only printed)
 - Staying in place while you switch between Spaces (today the cats are gone for a moment)
 
 ## License

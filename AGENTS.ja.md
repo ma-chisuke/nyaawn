@@ -12,7 +12,7 @@ nyaawn は、Claude Code のセッションごとに、画面の下にドット�
 | コマンド | 使いどころ |
 |---|---|
 | `swift build -c release` | `.build/release/nyaawn` をビルドする。初回は約3分、2回目からは数秒かかる。 |
-| `.build/release/nyaawn install` | ビルドを `~/Library/Application Support/nyaawn/bin/nyaawn` に写して起動し、ログインのたびに起動するようにする。`uninstall` で元に戻す。 |
+| `.build/release/nyaawn install` | ビルドを `~/Library/Application Support/nyaawn/bin/nyaawn` に写して起動し、ログインのたびに起動するようにする。`uninstall` で元に戻す。どちらも、ターミナルから実行したときは、設定ファイルの hook を変える前に尋ねる。ターミナルがないときは、`--hooks` を付けないかぎり、設定ファイルに触らない。 |
 | `.build/release/nyaawn` | 入れずに、ビルドからアプリを起動する。Dock にアイコンは出ない。Ctrl-C で止める。入れたアプリが動いているあいだは、すぐに終了する。 |
 | `.build/release/nyaawn watch` | セッションごとに、記録の状態と猫が表示する状態を、変わるたびに表示する。Ctrl-C で止める。 |
 | `.build/release/nyaawn demo` | 作り物のセッションで、約70秒、猫を出す。先にアプリを起動しておく。 |
@@ -20,7 +20,7 @@ nyaawn は、Claude Code のセッションごとに、画面の下にドット�
 | `.build/release/nyaawn sheet out/sheet.png` | すべての毛色・部品・姿勢を1枚の画像に描く。 |
 | `.build/release/nyaawn snapshot out/snapshot.png` | 作り物の5つのセッションで、画面の下の帯を描く。 |
 | `.build/release/nyaawn film out/film.png` | セッションがすべての状態を通るあいだの1匹の猫を、コマ送りで描く。 |
-| `.build/release/nyaawn hooks` | `~/.claude/settings.json` に足す hook を表示する。 |
+| `.build/release/nyaawn hooks` | Claude Code とつなぐための hook を表示する。`hooks add <file>` は設定ファイルに hook を書き込み、`hooks remove <file>` は外す。ファイルを指定しないと、どちらも `~/.claude/settings.json` を変える。 |
 | `scripts/i18n.sh` | 日本語の対訳が、英語の原文に追いついているかを確かめる。 |
 
 テストはまだない。
@@ -41,6 +41,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `Sources/nyaawn/Sessions.swift` | hook、セッションの記録、hook の出来事から状態への対応。 |
 | `Sources/nyaawn/App.swift` | 窓と、コマを進めるタイマー。 |
 | `Sources/nyaawn/Focus.swift` | 猫のクリックで行うこと。セッションのターミナルへ移る手順。 |
+| `Sources/nyaawn/Settings.swift` | `hooks add` と `hooks remove`。Claude Code の設定ファイルを、テキストのまま変える。 |
 | `Sources/nyaawn/Install.swift` | `install` と `uninstall`。入れた写しとログイン項目を扱う。 |
 | `Sources/nyaawn/Tools.swift` | `sheet`・`snapshot`・`film`・`demo`。 |
 | `docs/` | 設計のメモと、README に載せる画像。 |
@@ -54,7 +55,8 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - **1つの環境ではなく、どの環境でも動くように作る。** セッションを動かすターミナル・マルチプレクサ・エディタは、人によって違う。まず、そのどれでも動く部分を作る。特定の環境だけに要るものは、ほかの環境ではなくても済む小さな部品として足す。どの環境で試し、どの環境で試していないかを書く。
 - **セッションを遅くしない。** Claude Code は、ツールを呼ぶたびに hook を実行する。hook は標準入力を読んでファイルを1つ書くだけにとどめ、`"async": true` で登録し、何も出力しない。いまは1回あたり約7ms かかる。
 - **確かめたビルドだけを入れる。** すべてのセッションの hook と、画面に出ているアプリは、ビルドではなく入れた写しを実行する。`install` はこの両方を一度に置き換え、猫は歩いて入り直す。
-- **`~/.claude/settings.json` を変える前に、ユーザーに聞く。** このファイルには、このリポジトリだけでなく、すべてのセッションの設定が入っている。
+- **`~/.claude/settings.json` を変える前に、ユーザーに聞く。** このファイルには、このリポジトリだけでなく、すべてのセッションの設定が入っている。`hooks add`・`hooks remove`・`install --hooks` を試すときは、ファイルの写しを指定するか、`CLAUDE_CONFIG_DIR` をスクラッチのフォルダに向ける。
+- **ユーザーの設定ファイルは、テキストのまま変える。** このファイルをバージョン管理している人がいる。`Settings.swift` は、位置を突き止めた場所でだけテキストを足したり消したりする。そのため、キーの順番もファイルの書式も変わらず、`hooks remove` のあとのファイルは足す前と同じになる。ファイルを辞書に読み込んで書き戻す方法は使わない。
 - **残っている作業は GitHub の issue にする。** 作業、わかっている不具合、決めていないこと、まだ確かめていないことは、文書の中の一覧に足さず、issue にする。issue は英語で書く。issue について調べたこと、試したこと、決めたことは、`docs/design.md` ではなく、その issue のコメントに書く。片がついたら issue を閉じる。`docs/design.md` を変えるのは、アプリの仕組みが変わったときである。
 - 既存の作品やキャラクター（Nyan Cat など）に似せた絵や名前にしない。
 - このリポジトリはいずれ公開する。issue とそのコメントも公開される。そのどれにも、公開してはいけないものを入れない。実名、GitHub の noreply 以外のメールアドレス、自分のマシンのパスやファイル、そのマシンにあるほかのプロジェクトの名前や中身がそれにあたる。
@@ -99,4 +101,4 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - コミットの作成者は ma-chisuke で、メールアドレスは GitHub の noreply のものにする。このクローンのローカルの Git の設定で、どちらも設定してある。
 - push は、ユーザーの了承を得てからにする。
 
-<!-- i18n-source: AGENTS.md sha256:5ebdb8c45f3573e89dd2526b23dadf9fb29e49db5535694e2b336851260caec5 -->
+<!-- i18n-source: AGENTS.md sha256:4c4d992003dd2088420cb4f59fe6d373ad9b0c41574249770b804881fce23396 -->

@@ -4,10 +4,15 @@ let usage = """
 usage: nyaawn [command]
 
   (none)            start the app (a cat appears for each Claude Code session)
-  install           copy this build to Application Support, start it, and start it at each login
-  uninstall         stop the app, and remove the copy and the login item
+  install           copy this build to Application Support, start it, and start it at each login;
+                    it asks before it adds the hooks (--hooks: add them, --no-hooks: do not)
+  uninstall         stop the app, and remove the copy and the login item;
+                    it asks before it removes the hooks (--hooks: remove them, --no-hooks: do not)
   hook              called by Claude Code hooks; reads the hook JSON from stdin
-  hooks             print the hooks settings to add to ~/.claude/settings.json
+  hooks             print the hooks that connect Claude Code
+  hooks add [file]  add them to the settings file of Claude Code (~/.claude/settings.json), changing nothing else
+  hooks remove [file]
+                    remove them again
   focus <session> [--here]
                     bring the terminal of a session to the front, as a click on its cat does
   watch             print each session's state as it changes: in its record, and as its cat shows it
@@ -18,12 +23,14 @@ usage: nyaawn [command]
 """
 
 let args = CommandLine.arguments
+// For install and uninstall: whether to change the settings file of Claude Code too. Without a flag, they ask.
+let hooksFlag: Bool? = args.contains("--hooks") ? true : args.contains("--no-hooks") ? false : nil
 switch args.count > 1 ? args[1] : "run" {
 case "run": runApp()
 case "hook": runHook()
-case "install": runInstall()
-case "uninstall": runUninstall()
-case "hooks": printHooks()
+case "install": runInstall(hooks: hooksFlag)
+case "uninstall": runUninstall(hooks: hooksFlag)
+case "hooks": runHooks(Array(args.dropFirst(2)))
 case "watch": runWatch()
 case "demo": runDemo()
 case "focus":

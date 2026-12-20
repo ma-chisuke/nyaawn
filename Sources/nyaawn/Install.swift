@@ -50,7 +50,8 @@ func fail(_ message: String) -> Never {
     exit(1)
 }
 
-func runInstall() -> Never {
+// `hooks` says whether to add the hooks to the settings file of Claude Code. nil means: ask, if there is a terminal.
+func runInstall(hooks: Bool?) -> Never {
     let fm = FileManager.default
     guard let exe = Bundle.main.executableURL?.resolvingSymlinksInPath() else { fail("nyaawn: cannot find its own executable") }
     stopApp()
@@ -89,23 +90,48 @@ func runInstall() -> Never {
     print("""
     Installed \(dest.path)
     The app is running, and it starts at each login.
-
     Run this again after a build to install the new build.
-    To connect Claude Code, add the output of this command to ~/.claude/settings.json:
-      '\(dest.path)' hooks
+
     """)
+    // Claude Code tells the app about its sessions through hooks in its settings file.
+    let settings = defaultSettingsPath()
+    switch hooksState(settings) {
+    case .current:
+        print("Claude Code is connected: the hooks are in \(settings).")
+    case .none, .other:
+        let ask = hooksState(settings) == .none ? "Connect Claude Code now, by adding the hooks to \(settings)?"
+                                                : "The hooks in \(settings) run another copy of nyaawn. Point them at this one?"
+        if hooks ?? confirm(ask) {
+            do { print(try editSettings(settings, add: true)) } catch {
+                print("Did not change \(settings): \(error)\nTo change it by hand, see the output of `nyaawn hooks`.")
+            }
+        } else {
+            print("To connect Claude Code, run:\n  '\(dest.path)' hooks add")
+        }
+    }
     exit(0)
 }
 
-func runUninstall() -> Never {
+func runUninstall(hooks: Bool?) -> Never {
     let fm = FileManager.default
+    // The hooks first: once the copy is gone, each of them would fail on every event of every session.
+    let settings = defaultSettingsPath()
+    var left = false
+    if hooksState(settings) != .none {
+        if hooks ?? confirm("Remove the hooks of nyaawn from \(settings)?") {
+            do { print(try editSettings(settings, add: false)) } catch {
+                print("Did not change \(settings): \(error)")
+                left = true
+            }
+        } else {
+            left = true
+        }
+    }
     stopApp()
     try? fm.removeItem(at: Installed.agent)
     try? fm.removeItem(at: Installed.binary)
     try? fm.removeItem(at: Installed.binary.deletingLastPathComponent())
-    print("""
-    Removed the login item and \(Installed.binary.path)
-    The hooks in ~/.claude/settings.json are still there. Remove the ones that run `nyaawn hook`.
-    """)
+    print("Removed the login item and \(Installed.binary.path)")
+    if left { print("The hooks in \(settings) are still there. Remove the ones that run `nyaawn hook`.") }
     exit(0)
 }

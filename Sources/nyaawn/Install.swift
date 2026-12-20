@@ -24,26 +24,44 @@ func launchctl(_ args: [String]) -> Int32 {
     return p.terminationStatus
 }
 
-// Whether an app holds the lock, and the ID that it wrote there.
-func runningApp() -> Int32? {
-    let fd = open(Installed.lock.path, O_RDWR)
-    guard fd >= 0 else { return nil }
+// Who holds the lock of the app: nobody, the app with the ID that it wrote into the lock file, or an app that wrote
+// no ID there. That is an app of the first version, or one that has only just started.
+enum AppLock: Equatable { case free, app(Int32), unknown }
+
+func appLock(at path: String = Installed.lock.path) -> AppLock {
+    let fd = open(path, O_RDWR)
+    guard fd >= 0 else { return .free }
     defer { close(fd) }
-    if flock(fd, LOCK_EX | LOCK_NB) == 0 { flock(fd, LOCK_UN); return nil }
+    if flock(fd, LOCK_EX | LOCK_NB) == 0 { flock(fd, LOCK_UN); return .free }
     var buf = [UInt8](repeating: 0, count: 32)
     let n = pread(fd, &buf, 31, 0)
-    return n > 0 ? Int32(String(decoding: buf[0..<n], as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)) : nil
+    guard n > 0, let pid = Int32(String(decoding: buf[0..<n], as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)),
+          pid > 0 else { return .unknown }
+    return .app(pid)
+}
+
+// The ID of the app that is running, when it says which one it is.
+func runningApp() -> Int32? {
+    if case .app(let pid) = appLock() { return pid }
+    return nil
 }
 
 // Stops the login item, and any other app that is running, and waits until the lock is free.
-func stopApp() {
+// false means that an app still holds the lock: the next one would exit at once.
+func stopApp() -> Bool {
     launchctl(["bootout", "gui/\(getuid())/\(Installed.label)"])
     for _ in 0..<30 {
-        guard let pid = runningApp() else { return }
-        kill(pid, SIGTERM)
+        switch appLock() {
+        case .free: return true
+        case .app(let pid): kill(pid, SIGTERM)
+        case .unknown: break
+        }
         usleep(100_000)
     }
+    return appLock() == .free
 }
+
+let stillRunning = "Another nyaawn is running, and it did not stop. Stop it yourself: press Ctrl-C in its terminal, or run `pkill -x nyaawn`."
 
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write((message + "\n").data(using: .utf8)!)
@@ -74,7 +92,8 @@ func isLaunchAgent(at url: URL, _ plist: [String: Any]) -> Bool {
 func runInstall(hooks: Bool?) -> Never {
     let fm = FileManager.default
     guard let exe = Bundle.main.executableURL?.resolvingSymlinksInPath() else { fail("nyaawn: cannot find its own executable") }
-    stopApp()
+    // The new app exits at once while another one holds the lock, and launchd does not start it again after that.
+    guard stopApp() else { fail("nyaawn: \(stillRunning) Then run `nyaawn install` again.") }
     let dest = Installed.binary
     do {
         try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -144,11 +163,12 @@ func runUninstall(hooks: Bool?) -> Never {
             left = true
         }
     }
-    stopApp()
+    let stopped = stopApp()
     try? fm.removeItem(at: Installed.agent)
     try? fm.removeItem(at: Installed.binary)
     try? fm.removeItem(at: Installed.binary.deletingLastPathComponent())
     print("Removed the login item and \(Installed.binary.path)")
+    if !stopped { print(stillRunning) }
     if left { print("The hooks in \(settings) are still there. Remove the ones that run `nyaawn hook`.") }
     exit(0)
 }

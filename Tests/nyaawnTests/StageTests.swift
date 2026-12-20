@@ -80,3 +80,39 @@ private func stageWithACat(_ state: SessionState, compacted: Double? = nil) -> S
     let cat = stage.cat(id: "s1")!
     #expect(!cat.sleeping && (cat.pose == .sit || cat.pose == .blink))
 }
+
+
+// The name of a cat and its laptop reach further towards the next cat than half the way.
+// A click on them still belongs to their cat, and a click on a cat that walks home belongs to nobody.
+@Test func aClickOnANameOrALaptopBelongsToItsCat() throws {
+    let stage = Stage(width: 400)
+    let now = Date().timeIntervalSince1970
+    func record(_ id: String, _ dir: String, _ state: SessionState, _ order: Double) -> SessionRecord {
+        SessionRecord(session_id: id, cwd: "/work/\(dir)", state: state, event: "", updated: now, started: now + order, pid: nil, flash: nil)
+    }
+    // The first session gets the place at the right, and the second one the place to its left.
+    let records = [record("right", "site", .working, 0), record("left", "a-repository-with-a-long-name", .waiting, 1)]
+    stage.sync(records)
+    for _ in 0..<100 { stage.tick() }
+    let left = try #require(stage.cat(id: "left")), right = try #require(stage.cat(id: "right"))
+    #expect(right.x - left.x == Stage.spacing)
+
+    let pill = try #require(stage.name(left)?.pill)
+    let onName = CGPoint(x: pill.maxX - 2, y: pill.midY)
+    #expect(abs(right.x - Double(onName.x)) < abs(left.x - Double(onName.x)))
+    #expect(stage.cat(at: onName)?.id == "left")
+
+    let laptop = try #require(stage.laptopRect(right))
+    let onLaptop = CGPoint(x: laptop.minX + 1, y: laptop.midY)
+    #expect(abs(left.x - Double(onLaptop.x)) < abs(right.x - Double(onLaptop.x)))
+    #expect(stage.cat(at: onLaptop)?.id == "right")
+
+    // A click on a cat itself belongs to it, and a click far from every cat to none.
+    #expect(stage.cat(at: CGPoint(x: left.x + 10, y: 100))?.id == "left")
+    #expect(stage.cat(at: CGPoint(x: 20, y: 100)) == nil)
+
+    // The session at the left ends, and its cat walks home.
+    stage.sync([records[0]])
+    stage.tick()
+    #expect(stage.cat(at: CGPoint(x: left.x, y: 100)) == nil)
+}

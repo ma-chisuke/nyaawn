@@ -158,6 +158,25 @@ let earlier = SessionRecord(session_id: "s1", cwd: "/work/site", state: .working
     }
 }
 
+@Test func theWaitForASubagentLastsUntilTheSessionGoesOn() throws {
+    func event(_ name: String, _ more: [String: Any] = [:]) -> [String: Any] {
+        ["session_id": "s1", "cwd": "/work/site", "hook_event_name": name].merging(more) { $1 }
+    }
+    let subagent: [String: Any] = ["id": "a1", "type": "subagent", "status": "running"]
+    let working = SessionRecord(session_id: "s1", cwd: "/work/site", state: .working, event: "PostToolUse", updated: 100, started: 50, pid: 7, flash: nil)
+    let stopped = try #require(nextRecord(input: event("Stop", ["background_tasks": [subagent]]), previous: working, now: 200) { 7 })
+    #expect(stopped.state == .working && stopped.waitsSince == 200)
+    // The events of the subagent keep it.
+    let before = try #require(nextRecord(input: event("PreToolUse", ["tool_name": "Read"]), previous: stopped, now: 210) { 7 })
+    let after = try #require(nextRecord(input: event("PostToolUse"), previous: before, now: 220) { 7 })
+    #expect(before.waitsSince == 200 && after.waitsSince == 200)
+    // The session goes on when the subagent has ended, or stops without one.
+    #expect(try #require(nextRecord(input: event("UserPromptSubmit"), previous: after, now: 230) { 7 }).waitsSince == nil)
+    #expect(try #require(nextRecord(input: event("Stop"), previous: after, now: 230) { 7 }).waitsSince == nil)
+    // A `Stop` without a subagent begins no wait.
+    #expect(try #require(nextRecord(input: event("Stop"), previous: working, now: 200) { 7 }).waitsSince == nil)
+}
+
 // MARK: - Stop hooks
 
 // Starts a process that stands in for another Stop hook of the session: a child of this process.
@@ -233,9 +252,17 @@ func end(_ hook: Process) {
         #expect(stops.settle([record], now: 1001)[0].state == .working)
         #expect(stops.settle([record], now: 1000 + StopHooks.limit - 1)[0].state == .working)
         #expect(stops.settle([record], now: 1000 + StopHooks.limit + 1)[0].state == .done)
-        // A tool call of the subagent writes the record again, and that one has no limit.
+        // A tool call of the subagent writes the record again. While it is under way, there is no limit.
         var tool = record
         tool.event = "PreToolUse"
+        tool.waitsSince = 1000
+        #expect(stops.settle([tool], now: 1000 + StopHooks.limit + 1)[0].state == .working)
+        // After the tool call, the limit counts again: a subagent that hangs then does not hold the cat either.
+        tool.event = "PostToolUse"
+        #expect(stops.settle([tool], now: 1000 + StopHooks.limit - 1)[0].state == .working)
+        #expect(stops.settle([tool], now: 1000 + StopHooks.limit + 1)[0].state == .done)
+        // A session that waits for no subagent has no such limit.
+        tool.waitsSince = nil
         #expect(stops.settle([tool], now: 1000 + StopHooks.limit + 1)[0].state == .working)
     }
 

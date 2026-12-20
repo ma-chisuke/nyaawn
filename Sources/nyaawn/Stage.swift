@@ -234,10 +234,16 @@ final class Stage {
         return abs(Double(p.x) - cat.x) <= 30
     }
 
-    // The cat that a click belongs to. Clicks arrive only on drawn pixels: a cat, its bubble, its label, or its laptop.
-    // So this is the nearest cat, left or right, whose session has not ended.
+    // The cat that a click belongs to. Clicks arrive only on drawn pixels: a cat, its bubble, its name, or its laptop.
+    // A name and a laptop reach further towards the next cat than half the way, so they are asked first.
+    // Anything else belongs to the nearest cat. A click on a cat that walks home belongs to nobody.
     func cat(at p: CGPoint) -> Cat? {
-        cats.values.filter { !$0.leaving && abs($0.x - Double(p.x)) <= Stage.spacing }
+        let staying = cats.values.filter { !$0.leaving }
+        // The name under the pointer is drawn last, over the other names.
+        let names = staying.sorted { hovered($0) && !hovered($1) }
+        if let cat = names.first(where: { name($0)?.pill.contains(p) ?? false }) { return cat }
+        if let cat = staying.first(where: { laptopRect($0)?.contains(p) ?? false }) { return cat }
+        return staying.filter { abs($0.x - Double(p.x)) <= Stage.spacing / 2 }
             .min { abs($0.x - Double(p.x)) < abs($1.x - Double(p.x)) }
     }
 
@@ -246,6 +252,47 @@ final class Stage {
     // The cat answers a click with a short meow.
     func poke(_ cat: Cat) {
         cat.actions.insert(.hold(.meow, 3), at: 0)
+    }
+
+    // The bubble over a cat whose session calls the user, has finished, or waits for a limit to be over.
+    private func bubble(_ cat: Cat) -> (kind: Bubble, left: CGFloat, bottom: CGFloat)? {
+        guard !cat.entering, !cat.leaving else { return nil }
+        let calls = cat.state == .waiting
+        let finished = cat.state == .done && cat.announced && !cat.sleeping
+        let limited = cat.state == .limited
+        guard calls || finished || limited else { return nil }
+        let lift: CGFloat = calls && (cat.age / 5) % 2 == 1 ? -3 : 0
+        // The sand takes three seconds: above, running, below. It moves slowly, so that it does not draw the eye.
+        let sand = [0, 0, 0, 1, 2, 2][(cat.age / 5) % 6]
+        return (calls ? .call : limited ? .limit(sand) : .done, CGFloat(cat.x) + 8, ground - 46 + lift)
+    }
+
+    // A name in its pill, laid out.
+    struct Name {
+        let line: CTLine
+        let x: CGFloat
+        let baseline: CGFloat
+        let pill: CGRect
+    }
+
+    // The name that a cat shows: over its bubble, or over its head while the pointer is on it, and then in full.
+    func name(_ cat: Cat) -> Name? {
+        guard !cat.entering, !cat.leaving else { return nil }
+        let full = hovered(cat)
+        if let b = bubble(cat) {
+            return layOut(cat.label, centerX: b.left + 13, baseline: b.bottom - 33 - 6, maxWidth: full ? nil : Stage.labelWidth)
+        }
+        guard full else { return nil }
+        let top = ground - CGFloat(cat.pixels(cat.pose).count) * Stage.scale
+        return layOut(cat.label, centerX: CGFloat(cat.x), baseline: top - 8, maxWidth: nil)
+    }
+
+    // Where the laptop of a cat is drawn, while the cat is at it.
+    func laptopRect(_ cat: Cat) -> CGRect? {
+        guard cat.atDesk else { return nil }
+        let px = cat.laptop[cat.screen % cat.laptop.count]
+        let w = CGFloat(px[0].count) * Stage.scale, h = CGFloat(px.count) * Stage.scale
+        return CGRect(x: (CGFloat(cat.x) - 12 * Stage.scale - w / 2).rounded(), y: ground - h, width: w, height: h)
     }
 
     func draw(_ ctx: CGContext) {
@@ -258,29 +305,14 @@ final class Stage {
             }
         }
         // Bubbles and names go in front of the cats. The name under the pointer goes last, in full.
-        let shown = cats.values.filter { !$0.entering && !$0.leaving }.sorted { !hovered($0) && hovered($1) }
-        for cat in shown {
-            let calls = cat.state == .waiting
-            let finished = cat.state == .done && cat.announced && !cat.sleeping
-            let limited = cat.state == .limited
-            let full = hovered(cat)
-            if calls || finished || limited {
-                let lift: CGFloat = calls && (cat.age / 5) % 2 == 1 ? -3 : 0
-                let left = CGFloat(cat.x) + 8
-                let bottom = ground - 46 + lift
-                // The sand takes three seconds: above, running, below. It moves slowly, so that it does not draw the eye.
-                let sand = [0, 0, 0, 1, 2, 2][(cat.age / 5) % 6]
-                drawBubble(ctx, calls ? .call : limited ? .limit(sand) : .done, left: left, bottom: bottom, scale: Stage.scale)
-                drawLabel(ctx, cat.label, centerX: left + 13, baseline: bottom - 33 - 6, maxWidth: full ? nil : Stage.labelWidth)
-            } else if full {
-                let top = ground - CGFloat(cat.pixels(cat.pose).count) * Stage.scale
-                drawLabel(ctx, cat.label, centerX: CGFloat(cat.x), baseline: top - 8, maxWidth: nil)
-            }
+        for cat in cats.values.sorted(by: { !hovered($0) && hovered($1) }) {
+            if let b = bubble(cat) { drawBubble(ctx, b.kind, left: b.left, bottom: b.bottom, scale: Stage.scale) }
+            if let n = name(cat) { drawName(ctx, n) }
         }
     }
 
-    // Draws a name in a pill. A name wider than maxWidth is cut short with an ellipsis.
-    private func drawLabel(_ ctx: CGContext, _ text: String, centerX: CGFloat, baseline: CGFloat, maxWidth: CGFloat?) {
+    // Lays out a name in a pill. A name wider than maxWidth is cut short with an ellipsis.
+    private func layOut(_ text: String, centerX: CGFloat, baseline: CGFloat, maxWidth: CGFloat?) -> Name {
         let font = CTFontCreateWithName("HiraginoSans-W6" as CFString, 10, nil)
         let attrs: [NSAttributedString.Key: Any] = [
             NSAttributedString.Key(kCTFontAttributeName as String): font,
@@ -294,15 +326,19 @@ final class Stage {
         let w = CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
         var x = centerX - w / 2
         x = min(max(x, 6), CGFloat(width) - w - 6)
-        let pill = CGRect(x: x - 5, y: baseline - 11, width: w + 10, height: 15)
-        ctx.addPath(CGPath(roundedRect: pill, cornerWidth: 7.5, cornerHeight: 7.5, transform: nil))
+        return Name(line: line, x: x, baseline: baseline, pill: CGRect(x: x - 5, y: baseline - 11, width: w + 10, height: 15))
+    }
+
+    private func drawName(_ ctx: CGContext, _ n: Name) {
+        ctx.addPath(CGPath(roundedRect: n.pill, cornerWidth: 7.5, cornerHeight: 7.5, transform: nil))
         ctx.setFillColor(col(0xFFFFFF, 0.92)); ctx.fillPath()
-        ctx.addPath(CGPath(roundedRect: pill, cornerWidth: 7.5, cornerHeight: 7.5, transform: nil))
+        ctx.addPath(CGPath(roundedRect: n.pill, cornerWidth: 7.5, cornerHeight: 7.5, transform: nil))
         ctx.setStrokeColor(col(0x3A3540)); ctx.setLineWidth(1); ctx.strokePath()
         ctx.saveGState()
-        ctx.translateBy(x: x, y: baseline); ctx.scaleBy(x: 1, y: -1)
+        ctx.translateBy(x: n.x, y: n.baseline); ctx.scaleBy(x: 1, y: -1)
         ctx.textPosition = .zero
-        CTLineDraw(line, ctx)
+        CTLineDraw(n.line, ctx)
         ctx.restoreGState()
     }
 }
+

@@ -115,6 +115,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | quarantine attribute | 検疫の属性 |
 | app bundle | アプリバンドル |
 | workflow (of GitHub Actions) | ワークフロー |
+| pull request | プルリクエスト |
 | translation (of a document) | 対訳 |
 | source (of a translation) | 原文 |
 

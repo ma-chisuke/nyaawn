@@ -85,7 +85,7 @@ When they ran for 3 seconds or more, the app takes them for checks, and waits 10
 A session can also stop while a subagent that it started still runs in the background.
 The input of `Stop` lists such work in `background_tasks`. When the list holds a task of type `subagent` with status `running`, the hook writes working, not done.
 The session goes on by itself when the subagent ends, and also when the user stops the subagent: `UserPromptSubmit` arrives, although the user typed nothing, and the next `Stop` has an empty list.
-Each tool call of the subagent writes the record again. If nothing touches the record for 10 minutes after such a `Stop`, the app takes the subagent for gone and shows done.
+Each tool call of the subagent writes the record again. The record keeps the time of such a `Stop` until the session goes on. If nothing touches the record for 10 minutes in that time, the app takes the subagent for gone and shows done, unless a tool call is under way, which can take longer.
 A task of type `shell` does not hold the cat, because a development server never ends.
 The `idle_prompt` notification ends the wait at once, because it says that Claude waits for input.
 A hook that runs for more than 10 minutes no longer holds the cat.
@@ -104,7 +104,7 @@ The window takes only the clicks on what is drawn: a cat, its bubble, its label,
 macOS does this by itself for a transparent window, as long as `ignoresMouseEvents` is never set: it gives the window the clicks on pixels that are drawn, and passes the others to the window below.
 The first attempt set `ignoresMouseEvents` to true and turned it off while the pointer was on a cat. No click arrived that way: once the value has been true, setting it to false brings no clicks.
 
-A click belongs to the nearest cat.
+A click on the name of a cat or on its laptop belongs to that cat. Both reach further towards the next cat than half the way, so the app asks them first. Any other click belongs to the nearest cat that is no more than half a place away. A click on a cat that walks home belongs to nobody.
 The app then walks up from the Claude Code process of that session, whose ID is in the record, from each process to the one that started it. It acts on three kinds of process:
 
 1. **The server of a terminal multiplexer that holds the session.** The app selects the pane of the session with the multiplexer's own command. It goes on from the multiplexer's client, because the pane is drawn where the client runs. The app knows tmux and herdr. herdr selects a pane by its name only when it knows the agent in it. For a pane that runs something else, such as tmux with the session inside, the app brings the tab of the pane into view.
@@ -150,6 +150,7 @@ Two test sessions were driven through a terminal, one in the auto permission mod
 - **A running session picks up new hooks.** The session that added the hooks to `settings.json` sent events from its next tool call, without a restart.
 - **The cats show over a full-screen app and on another Space.** The owner's screen recording shows both. While the Spaces slide, the cats are gone for about 0.3 seconds: the window is drawn in only one Space at a time, and comes in with the new one.
 - **The login item.** After `install`, launchd runs the app. It came back 9 seconds after `kill -9`, and a second `install` replaced it.
+- **An app that `install` cannot stop** (2026-12-20). The app writes its process ID into its lock file, and `install` stops the app with that ID. An app of the first version wrote none. With a process that held the lock and had written no ID, `install` waited 3 seconds, said that another nyaawn is running and how to stop it, and exited with 1. The installed copy was as before. After that process was gone, `install` worked. Before this, `install` said that the app is running, while the new app had exited at once because of the lock.
 - **The notice "Background Items Added"** (2026-12-20, macOS 15). macOS showed it after every `install` of a new build, 10 seconds later. The system log shows when: macOS reads a launch agent again when its file is written, and posts the notice when the executable has another signature by then. Stopping and starting the agent, writing the same file again, and replacing the executable did not post it, each alone. So `install` writes the file only when it would say something else, and three installs of executables that differ posted nothing. The first install still shows the notice once, as it should. Not seen: whether macOS posts it at the next login after an upgrade.
 - **CPU.** On an Apple M2 with a 2560 x 1664 display, the app uses 0.4% of one core with no cats, 1.0% with two cats, and 2.6% with the four cats of `demo`. It holds 12 to 17 MB of memory.
 

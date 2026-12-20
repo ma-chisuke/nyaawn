@@ -115,6 +115,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | quarantine attribute | 検疫の属性 |
 | app bundle | アプリバンドル |
 | workflow (of GitHub Actions) | ワークフロー |
+| pull request | プルリクエスト |
 | translation (of a document) | 対訳 |
 | source (of a translation) | 原文 |
 
@@ -132,4 +133,4 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - そのあと、リリースの `nyaawn.rb` を、tap（`ma-chisuke/homebrew-nyaawn`）の `Formula/nyaawn.rb` に写す。
 - formula と `scripts/install.sh` がダウンロードできるのは、公開リポジトリの、公開したリリースだけである。その前に試すには、`scripts/release.sh` が作ったファイルを渡す。スクリプトには、`NYAAWN_RELEASE_URL` に `out/release` の `file://` の URL を設定する。formula は、`url` をそのような URL にして、`brew tap-new` で作った tap に置き、試したあとで tap を消す。
 
-<!-- i18n-source: AGENTS.md sha256:3faa6924af7b8a57a194a06ceaf9f6c12da692cd3bbe5adbc250915e700edc4e -->
+<!-- i18n-source: AGENTS.md sha256:ed14c4b60ef155478b539055c62ac2ea5f4ff97eea152c79732773d825dea4ed -->

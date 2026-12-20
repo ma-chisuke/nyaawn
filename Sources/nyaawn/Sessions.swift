@@ -17,6 +17,8 @@ struct SessionRecord: Codable {
     var flash: Double?
     // When the session last compacted its context. The cat coughs up a hairball once for each time.
     var compacted: Double? = nil
+    // When the session stopped while a subagent of it still ran, and so stayed at working. nil once it has gone on.
+    var waitsSince: Double? = nil
 }
 
 enum Paths {
@@ -190,8 +192,10 @@ final class StopHooks {
         let out = records.map { r -> SessionRecord in
             seen.insert(r.session_id)
             // A `Stop` that left the state at working waits for a subagent. Each tool call of the subagent writes the
-            // record again. A record that nothing has touched for this long is of a subagent that is taken for gone.
-            if r.state == .working, r.event == "Stop", now - r.updated >= StopHooks.limit {
+            // record again. A record that nothing has touched for this long is of a subagent that is taken for gone,
+            // unless a tool call is under way: that can take longer.
+            if r.state == .working, r.waitsSince != nil || r.event == "Stop", r.event != "PreToolUse",
+               now - r.updated >= StopHooks.limit {
                 watches[r.session_id] = nil
                 var done = r
                 done.state = .done
@@ -282,6 +286,14 @@ func nextRecord(input: [String: Any], previous: SessionRecord?, now: Double, pid
     let failed = event == "PostToolUseFailure" || (event == "StopFailure" && !isLimit(input))
     // After a compaction, typed or automatic, Claude Code sends SessionStart with this source.
     let compacted = event == "SessionStart" && (input["source"] as? String) == "compact"
+    // The wait for a subagent begins with a `Stop` that leaves the state at working, and lasts through the events of
+    // the subagent, until the session goes on or stops for good.
+    let waitsSince: Double?
+    switch event {
+    case "Stop": waitsSince = state == .working ? now : nil
+    case "UserPromptSubmit", "StopFailure", "Interrupt": waitsSince = nil
+    default: waitsSince = previous?.waitsSince
+    }
     return SessionRecord(
         session_id: sid,
         cwd: input["cwd"] as? String ?? previous?.cwd ?? "",
@@ -291,7 +303,8 @@ func nextRecord(input: [String: Any], previous: SessionRecord?, now: Double, pid
         started: previous?.started ?? now,
         pid: pid() ?? previous?.pid,
         flash: failed ? now : previous?.flash,
-        compacted: compacted ? now : previous?.compacted
+        compacted: compacted ? now : previous?.compacted,
+        waitsSince: waitsSince
     )
 }
 

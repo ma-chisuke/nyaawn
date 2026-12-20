@@ -281,3 +281,22 @@ extension TestsThatStartProcesses {
     try Data("not a property list".utf8).write(to: file)
     #expect(!isLaunchAgent(at: file, plist))
 }
+
+
+@Test func theLockTellsAnAppWithoutAnIDFromNoApp() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nyaawn-test-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let path = dir.appendingPathComponent("app.lock").path
+    #expect(appLock(at: path) == .free)
+    // An app takes the lock, as an app of the first version did: it writes nothing into the file.
+    let fd = open(path, O_CREAT | O_RDWR, 0o644)
+    #expect(fd >= 0 && flock(fd, LOCK_EX | LOCK_NB) == 0)
+    #expect(appLock(at: path) == .unknown)
+    // An app of today writes its ID there.
+    _ = "4321\n".withCString { pwrite(fd, $0, strlen($0), 0) }
+    #expect(appLock(at: path) == .app(4321))
+    // The app is gone: the file stays, and the lock is free.
+    close(fd)
+    #expect(appLock(at: path) == .free)
+}

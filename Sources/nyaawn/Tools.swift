@@ -200,6 +200,60 @@ func makeFilm(_ path: String) {
     writePNG(ctx, path)
 }
 
+// Draws the strip in motion into a GIF that repeats, frame by frame (0.1 s apart), for the READMEs.
+// Four made-up sessions go through the states. The last frame shows what the first one shows, so that the GIF can repeat.
+func makeGIF(_ path: String) {
+    let w: CGFloat = 440, scale: CGFloat = 2
+    let stage = Stage(width: Double(w))
+    let now = Date().timeIntervalSince1970
+    var records: [String: SessionRecord] = [:]
+    var changes = 0.0
+    func set(_ dir: String, _ s: SessionState, flash: Bool = false, compacted: Bool = false) {
+        changes += 1
+        let old = records[dir]
+        records[dir] = SessionRecord(session_id: dir, cwd: "/Users/me/src/\(dir)", state: s, event: "", updated: now,
+                                     started: old?.started ?? now + changes, pid: nil,
+                                     flash: flash ? now + changes : old?.flash,
+                                     compacted: compacted ? now + changes : old?.compacted)
+    }
+    // Three cats work when the GIF begins, with a free place between them: a fourth one sat there and has left.
+    for dir in ["web-app", "api-server", "docs", "infra"] { set(dir, .working) }
+    stage.sync(Array(records.values))
+    for _ in 0..<150 { stage.tick() }
+    records["api-server"] = nil
+    stage.sync(Array(records.values))
+    for _ in 0..<100 { stage.tick() }
+    // The seconds from the first frame, and what happens then.
+    let script: [(Double, () -> Void)] = [
+        (1, { set("api-server", .working) }),
+        (3, { set("web-app", .waiting) }),
+        (7.5, { set("web-app", .working) }),
+        (9.5, { set("api-server", .working, flash: true) }),
+        (12, { set("api-server", .done) }),
+        (15, { set("docs", .working, compacted: true) }),
+        (19.5, { set("infra", .limited) }),
+        (26, { set("infra", .working) }),
+        (27.5, { records["api-server"] = nil }),
+    ]
+    let frames = 340
+    let gif = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary
+    let frame = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.1]] as CFDictionary
+    let d = CGImageDestinationCreateWithURL(URL(fileURLWithPath: path) as CFURL, UTType.gif.identifier as CFString, frames, nil)!
+    CGImageDestinationSetProperties(d, gif)
+    let ctx = makeContext(w, Stage.height, scale)
+    var next = 0
+    for f in 0..<frames {
+        while next < script.count, script[next].0 * 10 <= Double(f) { script[next].1(); next += 1 }
+        stage.sync(Array(records.values))
+        stage.tick()
+        ctx.setFillColor(col(0x9DB4CC)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: Stage.height))
+        stage.draw(ctx)
+        CGImageDestinationAddImage(d, ctx.makeImage()!, frame)
+    }
+    CGImageDestinationFinalize(d)
+    print("wrote \(path)")
+}
+
 // Prints a line whenever the state of a session changes: the state in its record, and the state that its cat shows.
 // The two differ while Stop hooks still run. It reads the records as the app does, and ends with Ctrl-C.
 func runWatch() -> Never {

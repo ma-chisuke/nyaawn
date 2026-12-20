@@ -20,6 +20,7 @@ usage: nyaawn [command]
   sheet <out.png>   draw all coats and poses into an image
   snapshot <out.png> draw how the strip at the bottom of the screen looks
   film <out.png>    draw one cat frame by frame, as its session goes through every state
+  gif <out.gif>     draw the strip in motion, with fake sessions that go through every state
   --version         print the version
 """
 
@@ -40,6 +41,7 @@ case "focus":
 case "sheet": makeSheet(args.count > 2 ? args[2] : "sheet.png")
 case "snapshot": makeSnapshot(args.count > 2 ? args[2] : "snapshot.png")
 case "film": makeFilm(args.count > 2 ? args[2] : "film.png")
+case "gif": makeGIF(args.count > 2 ? args[2] : "demo.gif")
 case "-v", "--version", "version": print("nyaawn \(version)")
 case "-h", "--help", "help": print(usage)
 default:

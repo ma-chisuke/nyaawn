@@ -21,6 +21,7 @@ Read it before you start.
 | `.build/release/nyaawn sheet out/sheet.png` | Draw every coat, part, and pose into one image. |
 | `.build/release/nyaawn snapshot out/snapshot.png` | Draw the strip at the bottom of the screen, with five made-up sessions. |
 | `.build/release/nyaawn film out/film.png` | Draw one cat frame by frame, as its session goes through every state. |
+| `.build/release/nyaawn gif out/demo.gif` | Draw the strip in motion into a GIF, with four made-up sessions. It makes `docs/demo.gif`, the image at the top of the READMEs. |
 | `.build/release/nyaawn hooks` | Print the hooks that connect Claude Code. `hooks add <file>` writes them into a settings file, and `hooks remove <file>` takes them out. Without a file, both change `~/.claude/settings.json`. |
 | `.build/release/nyaawn --version` | Print the version. |
 | `scripts/i18n.sh` | Check that each Japanese translation is up to date with its English file. |
@@ -48,7 +49,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `Sources/nyaawn/Focus.swift` | What a click on a cat does: the way to the terminal of a session. |
 | `Sources/nyaawn/Settings.swift` | `hooks add` and `hooks remove`: changes to the settings file of Claude Code, as text. |
 | `Sources/nyaawn/Install.swift` | `install` and `uninstall`: the installed copy and the login item. |
-| `Sources/nyaawn/Tools.swift` | `sheet`, `snapshot`, `film`, and `demo`. |
+| `Sources/nyaawn/Tools.swift` | `sheet`, `snapshot`, `film`, `gif`, and `demo`. |
 | `Sources/nyaawn/Version.swift` | The version of the build. |
 | `Tests/nyaawnTests/` | The tests. |
 | `docs/` | The design notes, and the images in the READMEs. |
@@ -58,7 +59,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 
 ## Rules
 
-- **Look at the art before the user does.** After any change to the art, draw `sheet` and `snapshot`, and look at the images yourself, at actual size (1 pixel = 3 pt) too. After a change to the motion, draw `film` as well. Then open them for the user with `open out/sheet.png`.
+- **Look at the art before the user does.** After any change to the art, draw `sheet` and `snapshot`, and look at the images yourself, at actual size (1 pixel = 3 pt) too. After a change to the motion, draw `film` as well. When the change shows in the GIF of the READMEs, draw `gif` too, look at its frames, and copy it to `docs/demo.gif`. Then open them for the user with `open out/sheet.png`.
 - **Keep each directory's cat.** `lookFor` picks the coat and the parts from a hash of the working directory. A change to `allCoats` or to the order of the picks gives every user different cats. When a change does that, say so in the release notes. The tests in `LooksTests.swift` fail when the cat of a directory changes. Change what they expect only together with that note.
 - **Build for every setup, not for one.** People run sessions in many terminals, multiplexers, and editors. Make the part that works in all of them first, and add what one of them needs as a small piece that the others can do without. Say which setups you tested, and which you did not.
 - **Never slow down a session.** Claude Code runs the hook on every tool call. Keep the hook to reading stdin and writing one file, register it with `"async": true`, and never print anything from it. Today it takes about 7 ms.

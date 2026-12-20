@@ -21,6 +21,7 @@ nyaawn は、Claude Code のセッションごとに、画面の下にドット�
 | `.build/release/nyaawn sheet out/sheet.png` | すべての毛色・部品・姿勢を1枚の画像に描く。 |
 | `.build/release/nyaawn snapshot out/snapshot.png` | 作り物の5つのセッションで、画面の下の帯を描く。 |
 | `.build/release/nyaawn film out/film.png` | セッションがすべての状態を通るあいだの1匹の猫を、コマ送りで描く。 |
+| `.build/release/nyaawn gif out/demo.gif` | 作り物の4つのセッションで、帯の動きを GIF に描く。README の先頭の画像 `docs/demo.gif` は、これで作る。 |
 | `.build/release/nyaawn hooks` | Claude Code とつなぐための hook を表示する。`hooks add <file>` は設定ファイルに hook を書き込み、`hooks remove <file>` は外す。ファイルを指定しないと、どちらも `~/.claude/settings.json` を変える。 |
 | `.build/release/nyaawn --version` | バージョンを表示する。 |
 | `scripts/i18n.sh` | 日本語の対訳が、英語の原文に追いついているかを確かめる。 |
@@ -48,7 +49,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `Sources/nyaawn/Focus.swift` | 猫のクリックで行うこと。セッションのターミナルへ移る手順。 |
 | `Sources/nyaawn/Settings.swift` | `hooks add` と `hooks remove`。Claude Code の設定ファイルを、テキストのまま変える。 |
 | `Sources/nyaawn/Install.swift` | `install` と `uninstall`。入れた写しとログイン項目を扱う。 |
-| `Sources/nyaawn/Tools.swift` | `sheet`・`snapshot`・`film`・`demo`。 |
+| `Sources/nyaawn/Tools.swift` | `sheet`・`snapshot`・`film`・`gif`・`demo`。 |
 | `Sources/nyaawn/Version.swift` | ビルドのバージョン。 |
 | `Tests/nyaawnTests/` | テスト。 |
 | `docs/` | 設計のメモと、README に載せる画像。 |
@@ -58,7 +59,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 
 ## 決まり
 
-- **ユーザーより先に、自分で絵を見る。** 絵を変えたら `sheet` と `snapshot` を描き、画像を自分で見る。画面に出す大きさ（1ドット＝3pt）でも見る。動きを変えたら `film` も描く。そのあとで `open out/sheet.png` でユーザーに開く。
+- **ユーザーより先に、自分で絵を見る。** 絵を変えたら `sheet` と `snapshot` を描き、画像を自分で見る。画面に出す大きさ（1ドット＝3pt）でも見る。動きを変えたら `film` も描く。その変更が README の GIF に出るときは、`gif` も描いてコマを見てから、`docs/demo.gif` に写す。そのあとで `open out/sheet.png` でユーザーに開く。
 - **ディレクトリごとの猫を変えない。** `lookFor` は、作業ディレクトリのハッシュから毛色と部品を選ぶ。`allCoats` や選ぶ順番を変えると、すべての利用者の猫が別の猫になる。そうなる変更をしたときは、リリースノートに書く。ディレクトリの猫が変わると、`LooksTests.swift` のテストが失敗する。テストが期待する値は、リリースノートへの記載と同時にだけ変える。
 - **1つの環境ではなく、どの環境でも動くように作る。** セッションを動かすターミナル・マルチプレクサ・エディタは、人によって違う。まず、そのどれでも動く部分を作る。特定の環境だけに要るものは、ほかの環境ではなくても済む小さな部品として足す。どの環境で試し、どの環境で試していないかを書く。
 - **セッションを遅くしない。** Claude Code は、ツールを呼ぶたびに hook を実行する。hook は標準入力を読んでファイルを1つ書くだけにとどめ、`"async": true` で登録し、何も出力しない。いまは1回あたり約7ms かかる。
@@ -131,4 +132,4 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - そのあと、リリースの `nyaawn.rb` を、tap（`ma-chisuke/homebrew-nyaawn`）の `Formula/nyaawn.rb` に写す。
 - formula と `scripts/install.sh` がダウンロードできるのは、公開リポジトリの、公開したリリースだけである。その前に試すには、`scripts/release.sh` が作ったファイルを渡す。スクリプトには、`NYAAWN_RELEASE_URL` に `out/release` の `file://` の URL を設定する。formula は、`url` をそのような URL にして、`brew tap-new` で作った tap に置き、試したあとで tap を消す。
 
-<!-- i18n-source: AGENTS.md sha256:528df71bf39ae6450e7db7ba742d2fb48fd9f2487dda41d63b60bcf624ddae4f -->
+<!-- i18n-source: AGENTS.md sha256:714026314fb0e7b773212ad75c16eccd461ede21f725e41404274c6ac38e37e1 -->

@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-![Five pixel-art cats sit in a row at the bottom of a screen. Two type on small laptops, one sits under a check-mark bubble and a label that reads docs, one meows under a "!" bubble and a label that reads web-app, and one has a label that reads infra.](docs/snapshot.png)
+![Pixel-art cats at the bottom of a screen, in motion. Three type on small laptops, and a fourth walks in and starts to type. One meows under a "!" bubble and a label that reads web-app. One bristles, then stretches, yawns, and sits under a check-mark bubble and a label that reads api-server. One coughs up a hairball. One waits under an hourglass bubble and a label that reads infra. At the end, one walks off.](docs/demo.gif)
 
 nyaawn puts a pixel-art cat at the bottom of your Mac screen for each Claude Code session.
 Each cat acts out what its session is doing.

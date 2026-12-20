@@ -155,11 +155,12 @@ func makeSnapshot(_ path: String) {
 
 // Draws the motion of one cat frame by frame (0.1 s apart), as its session goes through every state.
 func makeFilm(_ path: String) {
-    // The state, what has just happened (f: a tool failed, c: the context was compacted), and how many rows of frames to draw.
+    // The state, what has just happened (f: a tool failed, c: the context was compacted, z: a long time passed),
+    // and how many rows of frames to draw.
     let steps: [(String, SessionState, Character, Int)] = [
-        ("idle", .idle, "-", 1), ("working", .working, "-", 4), ("waiting", .waiting, "-", 1),
+        ("idle", .idle, "-", 1), ("idle, after three minutes", .idle, "z", 1), ("working", .working, "-", 4), ("waiting", .waiting, "-", 1),
         ("working, after a failure", .working, "f", 1), ("working, after a compaction", .working, "c", 2),
-        ("done", .done, "-", 1), ("done, after a compaction", .done, "c", 2),
+        ("done", .done, "-", 1), ("done, after a compaction", .done, "c", 2), ("done, after ten minutes", .done, "z", 1),
     ]
     let perRow = 30, cellW: CGFloat = 130, labelH: CGFloat = 18
     let rowH = Stage.height + labelH
@@ -180,6 +181,8 @@ func makeFilm(_ path: String) {
         if happened == "f" { flash = now + Double(i) }
         if happened == "c" { compacted = now + Double(i) }
         stage.sync([record(state)])
+        // Let the time pass until the cat naps, without drawing it.
+        if happened == "z" { for _ in 0..<(max(Stage.idleNap, Stage.doneNap) + 40) { stage.tick() } }
         drawText(ctx, name, x: 6, y: rowH * CGFloat(row) + 13, size: 11, color: 0x33404D, bold: true)
         for _ in 0..<rows {
             for c in 0..<perRow {

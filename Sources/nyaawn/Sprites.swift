@@ -433,7 +433,9 @@ func sitBandana() -> [(Int, Int)] {
     (5...12).map { ($0, 11) } + (6...11).map { ($0, 12) } + (7...10).map { ($0, 13) } + (8...9).map { ($0, 14) }
 }
 
-func build(_ look: Look, _ pose: Pose) -> Grid {
+// `mirrored` says that the sprite will be drawn flipped, for a cat that faces the other way.
+// What must read the same either way, the "z" of a sleeping cat, is then built the other way round.
+func build(_ look: Look, _ pose: Pose, mirrored: Bool = false) -> Grid {
     switch pose {
     case .sit, .blink, .meow:
         var g = blank(18, 18)
@@ -483,7 +485,7 @@ func build(_ look: Look, _ pose: Pose) -> Grid {
         stamp(&g, makeHead(look, eyes: .closed), x: 7, y: 2, occluding: true)
         let tail = (2...16).map { ($0, 12) }
         putTail(&g, look, tail, stripes: Set(stride(from: 2, to: 15, by: 3)), bobKeep: 3, occluding: true)
-        stamp(&g, ["zzzz", "..z.", ".z..", "zzzz"], x: f == 0 ? 21 : 22, y: f == 0 ? 1 : 0)
+        stamp(&g, mirrored ? ["zzzz", ".z..", "..z.", "zzzz"] : ["zzzz", "..z.", ".z..", "zzzz"], x: f == 0 ? 21 : 22, y: f == 0 ? 1 : 0)
         return g
 
     case .stretch:

@@ -52,3 +52,23 @@ private func stageWithACat(_ state: SessionState, compacted: Double? = nil) -> S
     for _ in 0..<40 { stage.tick(); poses.append(stage.cat(id: "s1")!.pose) }
     #expect(!poses.contains { isHairball($0) })
 }
+
+// The "z" over a sleeping cat reads the same whichever way the cat faces: the app draws a cat that faces left
+// by flipping its sprite, and the "z" must not flip with it.
+@Test func theZOfASleepingCatIsNotMirrored() {
+    let look = lookFor(key: "/work/site")
+    let zColor = paint("z", look)
+    // The cells of the "z", as rows of columns from the leftmost one.
+    func z(_ px: Pixels) -> [[Int]] {
+        let rows = px.map { row in row.indices.filter { row[$0] == zColor } }.filter { !$0.isEmpty }
+        let left = rows.flatMap { $0 }.min()!
+        return rows.map { $0.map { $0 - left } }
+    }
+    let letter = [[0, 1, 2, 3], [2], [1], [0, 1, 2, 3]]
+    for f in 0..<2 {
+        #expect(z(render(build(look, .sleep(f)), look)) == letter)
+        // As the app draws it for a cat that faces left: built the other way round, then flipped.
+        let flipped = render(build(look, .sleep(f), mirrored: true), look).map { Array($0.reversed()) }
+        #expect(z(flipped) == letter)
+    }
+}

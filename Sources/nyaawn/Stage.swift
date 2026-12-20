@@ -37,6 +37,7 @@ final class Cat {
     var walkFrame = 0
     var age = 0
     private var cache: [Pose: Pixels] = [:]
+    private var mirroredCache: [Pose: Pixels] = [:]
     private(set) lazy var laptop = (0..<codeLines.count).map { laptopPixels(look, screen: $0) }
 
     init(id: String, look: Look, label: String, slot: Int, x: Double, state: SessionState, flash: Double?) {
@@ -44,7 +45,14 @@ final class Cat {
         self.state = state; self.flash = flash
     }
 
+    // The pixels of a pose, for the way that the cat faces now.
     func pixels(_ p: Pose) -> Pixels {
+        if flip {
+            if let c = mirroredCache[p] { return c }
+            let r = render(build(look, p, mirrored: true), look)
+            mirroredCache[p] = r
+            return r
+        }
         if let c = cache[p] { return c }
         let r = render(build(look, p), look)
         cache[p] = r

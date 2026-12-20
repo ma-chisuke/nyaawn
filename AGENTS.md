@@ -68,7 +68,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - **Change a user's settings file as text.** People keep it under version control. `Settings.swift` inserts and deletes text at the places that it has located, so the keys keep their order and the file its formatting, and `hooks remove` gives back the file as it was. Do not read the file into a dictionary and write it back.
 - **Keep open work in the issues on GitHub.** A task, a known fault, an open question, or something that is not yet verified is an issue, not an entry in a list in a document. Write issues in English. Record what you find, try, or decide for an issue in a comment on that issue, not in `docs/design.md`, and close the issue when it is settled. `docs/design.md` changes when the way the app works changes.
 - Do not draw or name the cats after an existing work or character, such as Nyan Cat.
-- This repository will be public, and so will its issues and their comments. Keep out of all of them what must not be public: real names, email addresses other than GitHub's noreply addresses, paths or files from your own machine, and the names or contents of other projects on it.
+- This repository is public, and so are its issues and their comments. Keep out of all of them what must not be public: real names, email addresses other than GitHub's noreply addresses, paths or files from your own machine, and the names or contents of other projects on it.
 
 ## Language
 
@@ -124,6 +124,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - Write commit messages with an imperative subject line, and a body that says why.
 - Commit as ma-chisuke, with the GitHub noreply address. The local Git settings of this clone set both.
 - Push only after the user agrees.
+- `main` takes a change only through a pull request, and only after its check `test` has passed. Work on a branch. Nobody can push to `main`, force-push it, or move a release tag.
 
 ## Releases
 

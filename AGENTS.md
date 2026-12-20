@@ -3,7 +3,8 @@
 Instructions for coding agents. People start with [README.md](README.md).
 
 nyaawn is a Mac app that puts a pixel-art cat at the bottom of the screen for each Claude Code session.
-[docs/design.md](docs/design.md) holds the decisions so far and their reasons, how the app works, what is not yet verified, and what to do next.
+[docs/design.md](docs/design.md) holds the decisions so far and their reasons, how the app works, and what has been verified.
+The open work is in the [issues on GitHub](https://github.com/ma-chisuke/nyaawn/issues).
 Read it before you start.
 
 ## Commands
@@ -54,12 +55,13 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - **Never slow down a session.** Claude Code runs the hook on every tool call. Keep the hook to reading stdin and writing one file, register it with `"async": true`, and never print anything from it. Today it takes about 7 ms.
 - **Install only a build that you have checked.** The hooks of every session and the app on screen run the installed copy, not the build. `install` replaces both at once, and the cats walk in again.
 - **Ask before you change `~/.claude/settings.json`.** It holds the user's settings for every session, not only for this repository.
+- **Keep open work in the issues on GitHub.** A task, a known fault, an open question, or something that is not yet verified is an issue, not an entry in a list in a document. Write issues in English. When an issue ends in a decision or in a test, record the result in `docs/design.md`, and close the issue.
 - Do not draw or name the cats after an existing work or character, such as Nyan Cat.
 - This repository will be public. Keep personal information out of it: real names, email addresses other than GitHub's noreply addresses, and paths or files from your own machine.
 
 ## Language
 
-- Code, comments, the text that the app prints or draws, and commit messages are in English.
+- Code, comments, the text that the app prints or draws, commit messages, and issues are in English.
 - Each document `foo.md` is in English and is the source. Its Japanese translation `foo.ja.md` sits next to it. Change both in the same commit, the English file first. When the Japanese text is up to date, run `scripts/i18n.sh stamp`, which records the hash of the English file in the last line of the translation.
 - Write the Japanese in the plain style (である), not the polite style (です・ます), and follow `.claude/skills/japanese-tech-writing/SKILL.md`. Keep identifiers, commands, and paths as they are. Use the terms in the table below, and add a term to it before you use a new one.
 - `CLAUDE.md` only imports this file, and files under `.claude/` are instructions for tools. Neither has a translation.
@@ -87,6 +89,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | terminal multiplexer, pane, tab | ターミナルマルチプレクサ、ペイン、タブ |
 | server, client (of a multiplexer) | サーバー、クライアント |
 | terminal device | 端末デバイス |
+| issue (on GitHub) | issue |
 | translation (of a document) | 対訳 |
 | source (of a translation) | 原文 |
 

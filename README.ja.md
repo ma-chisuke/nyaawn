@@ -72,6 +72,8 @@ hook は入れた写しを実行するので、あとでビルドし直しても
 
 ## まだできていないこと
 
+残っている作業は [issue](https://github.com/ma-chisuke/nyaawn/issues) にある。主なものは次のとおりである。
+
 - iTerm2 と Terminal 以外のターミナルで、窓やタブを選ぶこと（いまのクリックは、アプリを前面に出すだけ）
 - メイン以外のディスプレイ
 - 設定ファイルへの hook の書き込み（いまは表示するだけ）
@@ -81,4 +83,4 @@ hook は入れた写しを実行するので、あとでビルドし直しても
 
 [MIT](LICENSE)
 
-<!-- i18n-source: README.md sha256:f51b40d62f9734e455b69be705d5e2fba33d4265701339e1d36f10a3cf163398 -->
+<!-- i18n-source: README.md sha256:04e83111bf25e9e2aa85ab572035a212cc2e479bed70b772b43525a4903a61b3 -->

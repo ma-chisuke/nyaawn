@@ -1,7 +1,8 @@
 # Design and status
 
 This page is for people who work on nyaawn.
-It records what has been decided and why, how the app works, and what is left to do.
+It records what has been decided and why, how the app works, and what has been verified.
+What is left to do is in the [issues on GitHub](https://github.com/ma-chisuke/nyaawn/issues).
 The first version was built in one session on 2026-12-19, and the work continues from this page.
 
 ## Goal
@@ -26,7 +27,7 @@ It will be open source.
 - **A click on a cat goes to the terminal of its session, in whatever setup the session runs** (2026-12-20). The owner asked that nothing be made for their own Mac alone, where the sessions run in herdr inside iTerm2. So the app does not look for one terminal. It walks up from the Claude Code process of the session and acts on what it meets, as "How a click finds the terminal" describes. Bringing the app that hosts the session to the front works in every setup. Selecting the pane or the tab needs code for each multiplexer and each terminal app, and each such piece is small and optional.
 - **The same working directory always gets the same cat,** so that people can learn which cat belongs to which repository.
 - **The name is nyaawn** (2026-12-19). It is said like "nyaan" (ニャーン): a cat's "nya" and a "yawn", for the cat that stretches and yawns when its work is done. The owner chose it from about 40 candidates. No notable project on GitHub or Homebrew uses the name.
-- **The app runs from a copy in Application Support, and launchd starts it at login** (2026-12-20). `nyaawn install` copies the executable to `~/Library/Application Support/nyaawn/bin/nyaawn` and adds a launch agent, which starts the app at each login and again after a crash. The hooks run the same copy. Before this, the app lived in a terminal, and the hooks ran the build output, so every build changed the hook of every session at once. A launch agent needs no app bundle, so the bundle stays an open question.
+- **The app runs from a copy in Application Support, and launchd starts it at login** (2026-12-20). `nyaawn install` copies the executable to `~/Library/Application Support/nyaawn/bin/nyaawn` and adds a launch agent, which starts the app at each login and again after a crash. The hooks run the same copy. Before this, the app lived in a terminal, and the hooks ran the build output, so every build changed the hook of every session at once. A launch agent needs no app bundle, so whether to ship one is still open ([issue 7](https://github.com/ma-chisuke/nyaawn/issues/7)).
 - **Private until the app works well, then public again under the MIT license** (2026-12-19). The repository was public at first. The owner decided to make it private, to raise the quality first, and to check everything once before it goes public again.
 - **Documents in English, each with a Japanese translation next to it,** as in the owner's other projects. The rules are in [AGENTS.md](../AGENTS.md).
 
@@ -111,14 +112,6 @@ The app writes the steps of the last click to `~/Library/Application Support/nya
 - Sprites are placed by the column that `headCenter` returns, so the face stays still when the pose changes. A new pose needs an entry there.
 - `lookFor` picks the coat and the parts from a hash of the working directory. See "Keep each directory's cat" in [AGENTS.md](../AGENTS.md).
 
-## Open questions
-
-- Which agents to support: Claude Code only, or Codex and others too.
-- How to ship the app: a Homebrew formula that builds it, an app bundle, or both. A bundle will matter when the app needs a permission that macOS gives to a bundle. To select a tab, a click needs the permission to control the terminal app. That worked without a bundle on the owner's Mac, but nobody has recorded how the prompt names a program that has no bundle.
-- How to install the hooks. Today `nyaawn hooks` only prints them, and `nyaawn install` leaves the settings file alone. A command that writes them must keep the order of the keys in the file, which `JSONSerialization` does not: people keep this file under version control.
-- What to show for a session that has stopped but waits for its own background work. The input of `Stop` lists the tasks that still run in the background (`background_tasks`) and the scheduled prompts (`session_crons`). Today such a session shows done, although it will go on by itself. A shell that runs for hours, such as a development server, must not keep a cat at working for ever.
-- Whether to register `SubagentStart` and `Elicitation`. The hook maps both to a state, but `nyaawn hooks` does not print them, so they never arrive.
-
 ## Verified in real sessions
 
 These were checked on 2026-12-19 with Claude Code 2.1.353.
@@ -163,22 +156,12 @@ These were checked on 2026-12-20 with scratch sessions that had a second Stop ho
 - **A short hook.** With a hook that took 1 second, the cat showed done 1 second after `Stop`.
 - **`idle_prompt` arrived 10 seconds after the last Stop hook had ended,** in three runs out of three.
 
-Not covered: a hook that sends Claude back, when Claude then thinks for more than 10 seconds before its next tool call. The cat should show done for that time, and then working again.
-A Stop hook that runs in the background for minutes should hold the cat at working until it ends, or for 10 minutes.
+One case is not covered, and [issue 11](https://github.com/ma-chisuke/nyaawn/issues/11) holds it: a hook sends Claude back, and Claude then thinks for more than 10 seconds before its next tool call.
 
-## Not yet verified
+## Open work
 
-- A click on a cat whose session runs in another terminal or editor: Ghostty, WezTerm, kitty, Alacritty, Warp, or the terminal of VS Code or of a JetBrains IDE. The app should come to the front, and the window or tab should stay as it is, because the app has no code for them. Nobody has tried one.
-- tmux in iTerm2, tmux with several clients, a multiplexer inside another, and split panes of iTerm2. Zellij and GNU Screen have no code.
-- What the permission prompt of macOS says, and a click after the user has refused it. The tab step should fail, and the app should still come to the front.
-- `StopFailure`, `PermissionDenied`, and the notification types `elicitation_dialog`, `elicitation_url_dialog`, and `agent_needs_input`. None of them occurred in the test sessions.
-
-## Next steps
+Open questions, things that are not yet verified, known faults, and the next steps are [issues on GitHub](https://github.com/ma-chisuke/nyaawn/issues), not lists on this page.
+When an issue ends in a decision, the decision goes under "Decisions". When it ends in a test, the result goes under "Verified in real sessions".
 
 Real sessions are connected, and the app is installed on the owner's Mac (2026-12-20).
 The owner's `~/.claude/settings.json` has the hooks, and they run the installed copy.
-
-1. Try the click on a cat in more terminals and editors, and add code where bringing the app to the front is not enough.
-2. Support several displays. Decide whether to keep the cats in place while the Spaces slide: that seems to need a private API, and nobody has tried it.
-3. Write the hooks into the settings file from a command, without changing the order of its keys.
-4. Check everything once, and prepare the READMEs for the release, with a GIF of the cats in motion. Then make the repository public again.

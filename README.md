@@ -72,6 +72,8 @@ The cats are data in `Sources/nyaawn/Sprites.swift`: rows of characters, one cha
 
 ## Not yet done
 
+The [issues](https://github.com/ma-chisuke/nyaawn/issues) hold the open work. The main gaps are these:
+
 - Selecting the window or the tab in terminals other than iTerm2 and Terminal (today a click only brings the app to the front)
 - Displays other than the main one
 - Writing the hooks into the settings file (today they are only printed)

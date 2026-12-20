@@ -3,7 +3,8 @@
 コーディングエージェント向けの指示である。人は [README.ja.md](README.ja.md) から読む。
 
 nyaawn は、Claude Code のセッションごとに、画面の下にドット絵の猫を1匹ずつ出す Mac のアプリである。
-これまでに決まったこととその理由、アプリの仕組み、まだ確かめていないこと、次にやることは [docs/design.ja.md](docs/design.ja.md) にある。
+これまでに決まったこととその理由、アプリの仕組み、確かめたことは [docs/design.ja.md](docs/design.ja.md) にある。
+残っている作業は [GitHub の issue](https://github.com/ma-chisuke/nyaawn/issues) にある。
 作業を始める前に読む。
 
 ## コマンド
@@ -54,12 +55,13 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - **セッションを遅くしない。** Claude Code は、ツールを呼ぶたびに hook を実行する。hook は標準入力を読んでファイルを1つ書くだけにとどめ、`"async": true` で登録し、何も出力しない。いまは1回あたり約7ms かかる。
 - **確かめたビルドだけを入れる。** すべてのセッションの hook と、画面に出ているアプリは、ビルドではなく入れた写しを実行する。`install` はこの両方を一度に置き換え、猫は歩いて入り直す。
 - **`~/.claude/settings.json` を変える前に、ユーザーに聞く。** このファイルには、このリポジトリだけでなく、すべてのセッションの設定が入っている。
+- **残っている作業は GitHub の issue にする。** 作業、わかっている不具合、決めていないこと、まだ確かめていないことは、文書の中の一覧に足さず、issue にする。issue は英語で書く。issue が決定か試験で終わったら、結果を `docs/design.md` に記録し、issue を閉じる。
 - 既存の作品やキャラクター（Nyan Cat など）に似せた絵や名前にしない。
 - このリポジトリはいずれ公開する。個人情報を入れない。実名、GitHub の noreply 以外のメールアドレス、自分のマシンのパスやファイルがそれにあたる。
 
 ## 言語
 
-- コード、コメント、アプリが表示したり描いたりする文字、コミットメッセージは英語で書く。
+- コード、コメント、アプリが表示したり描いたりする文字、コミットメッセージ、issue は英語で書く。
 - 文書 `foo.md` は英語で、これが原文である。日本語の対訳 `foo.ja.md` を同じ場所に置く。両方を同じコミットで変え、英語を先に書く。日本語が追いついたら `scripts/i18n.sh stamp` を実行する。対訳の最後の行に、英語のファイルのハッシュが記録される。
 - 日本語はである調で書き、です・ます調にしない。`.claude/skills/japanese-tech-writing/SKILL.md` に従う。識別子・コマンド・パスはそのまま残す。用語は下の表に合わせ、新しい用語は使う前に表に足す。
 - `CLAUDE.md` はこのファイルを読み込むだけで、`.claude/` の下のファイルは道具への指示である。どちらにも対訳はない。
@@ -87,6 +89,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | terminal multiplexer, pane, tab | ターミナルマルチプレクサ、ペイン、タブ |
 | server, client (of a multiplexer) | サーバー、クライアント |
 | terminal device | 端末デバイス |
+| issue (on GitHub) | issue |
 | translation (of a document) | 対訳 |
 | source (of a translation) | 原文 |
 
@@ -96,4 +99,4 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - コミットの作成者は ma-chisuke で、メールアドレスは GitHub の noreply のものにする。このクローンのローカルの Git の設定で、どちらも設定してある。
 - push は、ユーザーの了承を得てからにする。
 
-<!-- i18n-source: AGENTS.md sha256:46a9cc7c0bcf10a4f5921c59286eb56bbdb552bedd4c277d26cde7f80dc696e3 -->
+<!-- i18n-source: AGENTS.md sha256:1d9613044588a9de79c0afbe11ad291abbc29064b596e3e2e5c36b71ac0ac23f -->

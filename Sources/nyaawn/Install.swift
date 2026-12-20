@@ -100,7 +100,7 @@ func runInstall(hooks: Bool?) -> Never {
         print("Claude Code is connected: the hooks are in \(settings).")
     case .none, .other:
         let ask = hooksState(settings) == .none ? "Connect Claude Code now, by adding the hooks to \(settings)?"
-                                                : "The hooks in \(settings) run another copy of nyaawn. Point them at this one?"
+                                                : "The hooks in \(settings) are not the ones of this copy of nyaawn. Replace them?"
         if hooks ?? confirm(ask) {
             do { print(try editSettings(settings, add: true)) } catch {
                 print("Did not change \(settings): \(error)\nTo change it by hand, see the output of `nyaawn hooks`.")

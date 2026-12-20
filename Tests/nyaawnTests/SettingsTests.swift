@@ -78,6 +78,45 @@ func addingKeepsEveryOtherLine(file: String) throws {
     #expect(!added.contains("  "))
 }
 
+@Test func theHooksCoverEveryEventThatSetsAState() {
+    // An event that the mapping knows but that has no hook never arrives.
+    for event in hookEvents where event != "SessionEnd" {
+        let known = nextState(event: event, input: [:], previous: nil) != nil || event == "Notification"
+        #expect(known, "\(event) has a hook but no state")
+    }
+    for event in ["PermissionRequest", "Elicitation", "Stop", "StopFailure", "Interrupt", "UserPromptSubmit", "PreToolUse"] {
+        #expect(hookEvents.contains(event))
+    }
+}
+
+@Test func aNewerVersionAddsOnlyTheEventsThatAreMissing() throws {
+    // A file with the hooks of an older nyaawn, which knew fewer events, in the user's own formatting.
+    let old = hookEvents.filter { $0 != "Elicitation" && $0 != "Stop" }
+    let entry = "{\"async\": true, \"command\": \"\(command)\", \"timeout\": 10, \"type\": \"command\"}"
+    let groups = old.map { "    \"\($0)\": [\n      {\"hooks\": [\(entry)]}\n    ]" }.joined(separator: ",\n")
+    let file = "{\n  \"hooks\": {\n\(groups),\n    \"Stop\": [\n      \(other)\n    ]\n  },\n  \"model\": \"opus\"\n}\n"
+    #expect(missingEvents(in: bytes(file), command: command) == ["Elicitation", "Stop"])
+    let missing = try #require(missingEvents(in: bytes(file), command: command))
+    let added = text(try addingNyaawnHooks(bytes(file), command: command, events: missing))
+    #expect(try nyaawnHooks(in: bytes(added)).keys.sorted() == hookEvents.sorted())
+    #expect(missingEvents(in: bytes(added), command: command) == nil)
+    // Every line of the old file is still there, in order: the hooks that were there keep their place and their form.
+    var rest = added.components(separatedBy: "\n")[...]
+    for line in file.components(separatedBy: "\n") where line.contains("\"") {
+        let core = line.trimmingCharacters(in: CharacterSet(charactersIn: ","))
+        let at = try #require(rest.firstIndex(where: { $0.contains(core) }))
+        rest = rest[(at + 1)...]
+    }
+    #expect(text(try removingNyaawnHooks(bytes(added))) == "{\n  \"hooks\": {\n    \"Stop\": [\n      \(other)\n    ]\n  },\n  \"model\": \"opus\"\n}\n")
+}
+
+@Test func hooksOfAnotherCopyAreReplacedWhole() {
+    let entry = "{\"type\": \"command\", \"command\": \"'/old/place/nyaawn' hook\"}"
+    let file = "{\n  \"hooks\": {\n    \"Stop\": [\n      {\"hooks\": [\(entry)]}\n    ]\n  }\n}\n"
+    #expect(missingEvents(in: bytes(file), command: command) == nil)
+    #expect(missingEvents(in: bytes("{}\n"), command: command) == nil)
+}
+
 @Test func anEmptyFileGetsAnObject() throws {
     let added = try addingNyaawnHooks([], command: command)
     #expect(try nyaawnHooks(in: added).count == hookEvents.count)

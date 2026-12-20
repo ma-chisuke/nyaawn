@@ -62,6 +62,7 @@ hook は入れた写しを実行するので、あとでビルドし直しても
 
 `hooks add` は、ファイルのほかの部分を変えない。キーの順番と書式はそのままで、hook はそれぞれの出来事の最後に足す。そのため、差分には足した行だけが出る。
 `hooks remove` は、その hook だけを外す。ファイルは足す前の内容に戻る。
+新しい nyaawn で出来事が1つ増えたときは、`hooks add` がその出来事の hook だけを足す。`install` も、足すかどうかを尋ねる。
 どちらもシンボリックリンクをたどり、変える前のファイルを `~/Library/Application Support/nyaawn/settings.backup.json` に残す。
 JSON として読めないファイルには手を付けない。
 
@@ -91,4 +92,4 @@ JSON として読めないファイルには手を付けない。
 
 [MIT](LICENSE)
 
-<!-- i18n-source: README.md sha256:0b4da04287cb2f173255fc6c1b39246970b1c1d69edc14dfb1c18b03a838bf96 -->
+<!-- i18n-source: README.md sha256:5b5c41545bb7351fcf7ef01213a16085192974fe968679e421f4ec361e758d60 -->

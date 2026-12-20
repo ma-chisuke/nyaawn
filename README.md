@@ -62,6 +62,7 @@ The hooks run the installed copy, so a later build does not change them until yo
 
 `hooks add` changes nothing else in the file. It keeps the order of your keys and your formatting, and adds its hooks at the end of each event, so a diff shows only added lines.
 `hooks remove` takes out exactly those hooks, which gives back the file as it was.
+When a newer nyaawn knows one more event, `hooks add` adds the hook for that event only, and `install` offers to do so.
 Both follow a symbolic link, and save the file as it was before to `~/Library/Application Support/nyaawn/settings.backup.json`.
 A file that is not plain JSON is left alone.
 

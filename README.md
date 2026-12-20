@@ -7,9 +7,6 @@
 nyaawn puts a pixel-art cat at the bottom of your Mac screen for each Claude Code session.
 Each cat acts out what its session is doing.
 
-The name is said like "nyaan": a cat's "nya" and a "yawn".
-When a session finishes its work, its cat stretches and yawns, and then waits for you under a check mark.
-
 | The session | The cat |
 |---|---|
 | starts | walks in from the right edge and sits down |
@@ -31,34 +28,56 @@ With tmux or herdr it also selects the pane, and with iTerm2 or Terminal the tab
 > [!NOTE]
 > nyaawn is at its first version. It runs with real Claude Code sessions on its author's Mac, and nowhere else yet.
 
-## Install it
+## Install
 
-nyaawn runs on macOS 13 or later, on Apple silicon and on Intel.
+nyaawn runs on macOS 13 or later, on Apple silicon and on Intel. It shows the sessions of [Claude Code](https://code.claude.com/docs).
 
-With [Homebrew](https://brew.sh):
+### With Homebrew
 
 ```sh
 brew install ma-chisuke/nyaawn/nyaawn
-nyaawn install  # Start the app, start it at each login, and offer to connect Claude Code.
-nyaawn demo     # Show cats for made-up sessions for about a minute.
+nyaawn install
 ```
 
-Without Homebrew, a script downloads the latest release and runs `nyaawn install` from it:
+### Without Homebrew
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ma-chisuke/nyaawn/main/scripts/install.sh | sh
 ```
 
-The app has no Dock icon.
-`nyaawn install` copies the executable to `~/Library/Application Support/nyaawn/bin/nyaawn` and adds a launch agent, which starts the app at each login and again after a crash.
-The app and the hooks run that copy. So after `brew upgrade nyaawn`, run `nyaawn install` again. Without Homebrew, run the script again to upgrade.
-`nyaawn uninstall` stops the app and removes both. It asks whether to remove the hooks too. Run it before `brew uninstall nyaawn`.
-
-The script does not put `nyaawn` on your `PATH`. Where this page says `nyaawn`, run the copy by its path: `~/Library/Application\ Support/nyaawn/bin/nyaawn`.
+The script downloads the latest release, checks its hash, and runs `nyaawn install` from it.
+It does not put `nyaawn` on your `PATH`. Where this page says `nyaawn`, run the installed copy by its path: `~/Library/Application\ Support/nyaawn/bin/nyaawn`.
 
 Take one of these two ways, and do not download the release with a browser. The executable is not notarized by Apple, and macOS blocks such a file when a browser downloaded it.
 
-### Build it from source
+### What `nyaawn install` does
+
+- It copies the executable to `~/Library/Application Support/nyaawn/bin/nyaawn`. The app and the hooks run this copy.
+- It adds a launch agent, which starts the app now, at each login, and again after a crash. macOS shows the notice "Background Items Added" once.
+- It asks whether to connect Claude Code, by adding hooks to `~/.claude/settings.json`. See [Connect Claude Code](#connect-claude-code).
+
+The app has no Dock icon. A cat walks in when a Claude Code session starts or sends its next event.
+To see cats at once, run `nyaawn demo`, which shows made-up sessions for about a minute.
+
+### Upgrade
+
+```sh
+brew upgrade nyaawn
+nyaawn install  # Replace the copy that the app and the hooks run.
+```
+
+Without Homebrew, run the script again.
+
+### Uninstall
+
+```sh
+nyaawn uninstall  # Stop the app, and remove the copy and the launch agent. It asks whether to remove the hooks too.
+brew uninstall nyaawn
+```
+
+`nyaawn uninstall` leaves the folder `~/Library/Application Support/nyaawn/`, which holds the records of sessions, a log of clicks, and a backup of your settings file. Delete it if you like.
+
+### Build from source
 
 You need Swift 5.9 or later. The Xcode Command Line Tools are enough.
 

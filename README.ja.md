@@ -7,9 +7,6 @@
 nyaawn は、Claude Code のセッションごとに、Mac の画面の下にドット絵の猫を1匹ずつ出すアプリである。
 猫はそれぞれ、自分のセッションの様子に合わせて動く。
 
-名前は「ニャーン」と読む。猫の「にゃー」と、英語の yawn（あくび）を合わせた。
-セッションが仕事を終えると、その猫は伸びをしてあくびをし、チェックの印を出してユーザーを待つ。
-
 | セッション | 猫 |
 |---|---|
 | 始まる | 画面の右端から歩いてきて座る |
@@ -31,32 +28,54 @@ tmux や herdr を使っていればペインも選び、iTerm2 や Terminal で
 > [!NOTE]
 > nyaawn は最初の版である。作者の Mac では本物の Claude Code のセッションで動いているが、ほかの環境ではまだ動かしていない。
 
-## 入れる
+## インストール
 
-nyaawn は、macOS 13 以降の、Apple シリコンの Mac と Intel の Mac で動く。
+nyaawn は、macOS 13 以降の、Apple シリコンの Mac と Intel の Mac で動く。[Claude Code](https://code.claude.com/docs) のセッションを猫にする。
 
-[Homebrew](https://brew.sh) で入れる。
+### Homebrew で入れる
 
 ```sh
 brew install ma-chisuke/nyaawn/nyaawn
-nyaawn install  # アプリを起動し、ログインのたびに起動するようにする。Claude Code とつなぐかも尋ねる
-nyaawn demo     # 作り物のセッションで約1分、猫を出す
+nyaawn install
 ```
 
-Homebrew を使わないときは、次のスクリプトが最新のリリースをダウンロードし、そこから `nyaawn install` を実行する。
+### Homebrew を使わずに入れる
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ma-chisuke/nyaawn/main/scripts/install.sh | sh
 ```
 
-アプリは Dock にアイコンを出さない。
-`nyaawn install` は、実行ファイルを `~/Library/Application Support/nyaawn/bin/nyaawn` に写し、LaunchAgent を足す。LaunchAgent は、ログインのたびと、アプリが異常終了したあとに、アプリを起動する。
-アプリと hook は、この写しを実行する。そのため、`brew upgrade nyaawn` のあとには、もう一度 `nyaawn install` を実行する。Homebrew を使わないときは、スクリプトをもう一度実行すると新しい版になる。
-`nyaawn uninstall` は、アプリを止めて、この2つを消す。hook も外すかどうかを尋ねる。`brew uninstall nyaawn` の前に実行する。
-
-スクリプトは、`nyaawn` を `PATH` に置かない。このページの `nyaawn` は、写しのパス `~/Library/Application\ Support/nyaawn/bin/nyaawn` に読み替えて実行する。
+このスクリプトは、最新のリリースをダウンロードし、ハッシュを確かめ、そこから `nyaawn install` を実行する。
+スクリプトは、`nyaawn` を `PATH` に置かない。このページの `nyaawn` は、入れた写しのパス `~/Library/Application\ Support/nyaawn/bin/nyaawn` に読み替えて実行する。
 
 入れるときは、この2つの方法のどちらかを使い、リリースをブラウザでダウンロードしない。実行ファイルは Apple の公証を受けておらず、macOS は、ブラウザがダウンロードしたそのようなファイルの実行を止める。
+
+### `nyaawn install` がすること
+
+- 実行ファイルを `~/Library/Application Support/nyaawn/bin/nyaawn` に写す。アプリと hook は、この写しを実行する。
+- LaunchAgent を足す。LaunchAgent は、いますぐと、ログインのたびと、アプリが異常終了したあとに、アプリを起動する。macOS は「バックグラウンド項目が追加されました」という通知を1回出す。
+- `~/.claude/settings.json` に hook を足して Claude Code とつなぐかどうかを尋ねる。[Claude Code とつなぐ](#claude-code-とつなぐ)を参照。
+
+アプリは Dock にアイコンを出さない。猫は、Claude Code のセッションが始まったときか、次の出来事を送ったときに歩いてくる。
+すぐに猫を見るには `nyaawn demo` を実行する。作り物のセッションで約1分、猫が出る。
+
+### 更新する
+
+```sh
+brew upgrade nyaawn
+nyaawn install  # アプリと hook が実行する写しを差し替える
+```
+
+Homebrew を使わないときは、スクリプトをもう一度実行する。
+
+### アンインストール
+
+```sh
+nyaawn uninstall  # アプリを止め、写しと LaunchAgent を消す。hook も外すかどうかを尋ねる
+brew uninstall nyaawn
+```
+
+`nyaawn uninstall` は、フォルダ `~/Library/Application Support/nyaawn/` を残す。セッションの記録、クリックのログ、設定ファイルのバックアップが入っている。要らなければ消してよい。
 
 ### ソースからビルドする
 
@@ -116,4 +135,4 @@ JSON として読めないファイルには手を付けない。
 
 [MIT](LICENSE)
 
-<!-- i18n-source: README.md sha256:9ddd32cc6c7f489b9e8a0df9da8d1a3d6300d1e9122742e928bb09ad949de025 -->
+<!-- i18n-source: README.md sha256:c8c1c1507dc67b87c118e1b23f4dc3561f1b7c614b1c1426c6e5b5a8edf0b67f -->

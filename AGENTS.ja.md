@@ -98,6 +98,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | transcript (of a session) | トランスクリプト |
 | made-up session | 作り物のセッション |
 | installed copy | 入れた写し |
+| install, upgrade, uninstall | インストール（文中の動詞は「入れる」）、更新、アンインストール |
 | login item, launch agent | ログイン項目、LaunchAgent |
 | permission prompt | 許可の確認 |
 | permission mode | 許可のモード |
@@ -130,4 +131,4 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - そのあと、リリースの `nyaawn.rb` を、tap（`ma-chisuke/homebrew-nyaawn`）の `Formula/nyaawn.rb` に写す。
 - formula と `scripts/install.sh` がダウンロードできるのは、公開リポジトリの、公開したリリースだけである。その前に試すには、`scripts/release.sh` が作ったファイルを渡す。スクリプトには、`NYAAWN_RELEASE_URL` に `out/release` の `file://` の URL を設定する。formula は、`url` をそのような URL にして、`brew tap-new` で作った tap に置き、試したあとで tap を消す。
 
-<!-- i18n-source: AGENTS.md sha256:3cb96546b3cb475fca5f188e2b37cfa9e03c713932f247aea1f2e2f9caa5b910 -->
+<!-- i18n-source: AGENTS.md sha256:528df71bf39ae6450e7db7ba742d2fb48fd9f2487dda41d63b60bcf624ddae4f -->

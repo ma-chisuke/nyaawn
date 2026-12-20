@@ -98,6 +98,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | transcript (of a session) | トランスクリプト |
 | made-up session | 作り物のセッション |
 | installed copy | 入れた写し |
+| install, upgrade, uninstall | インストール（文中の動詞は「入れる」）、更新、アンインストール |
 | login item, launch agent | ログイン項目、LaunchAgent |
 | permission prompt | 許可の確認 |
 | permission mode | 許可のモード |

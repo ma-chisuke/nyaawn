@@ -139,7 +139,9 @@ func end(_ hook: Process) {
     hook.waitUntilExit()
 }
 
-@Suite(.serialized) struct StopHooksTests {
+// The wait for Stop hooks looks at the children of this process. So every test that starts a process is in this
+// suite, where one test runs after the other: a child of another test would count as a Stop hook.
+@Suite(.serialized) struct TestsThatStartProcesses {
     @Test func doneWaitsWhileAnotherStopHookRuns() throws {
         let (hook, record) = try startHook()
         defer { end(hook) }

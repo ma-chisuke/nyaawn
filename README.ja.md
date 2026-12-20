@@ -62,11 +62,11 @@ hook は入れた写しを実行するので、あとでビルドし直しても
 
 `hooks add` は、ファイルのほかの部分を変えない。キーの順番と書式はそのままで、hook はそれぞれの出来事の最後に足す。そのため、差分には足した行だけが出る。
 `hooks remove` は、その hook だけを外す。ファイルは足す前の内容に戻る。
-新しい nyaawn で出来事が1つ増えたときは、`hooks add` がその出来事の hook だけを足す。`install` も、足すかどうかを尋ねる。
+新しい nyaawn で出来事が1つ増えたときや hook の書き方が変わったときは、`hooks add` がその出来事の hook だけを足し、ほかの hook はその場でコマンドだけを書き換える。`install` も、そうするかどうかを尋ねる。
 どちらもシンボリックリンクをたどり、変える前のファイルを `~/Library/Application Support/nyaawn/settings.backup.json` に残す。
 JSON として読めないファイルには手を付けない。
 
-- どの hook も `nyaawn hook` を実行する。標準入力から出来事の JSON を読み、`~/Library/Application Support/nyaawn/sessions/` にセッションの記録を書き、何も出力しない。
+- どの hook も `nyaawn hook` を実行する。入れた写しがなくなっているときは、何もしない。標準入力から出来事の JSON を読み、`~/Library/Application Support/nyaawn/sessions/` にセッションの記録を書き、何も出力しない。
 - hook には `"async": true` を付けてあるので、Claude Code は hook の終わりを待たない。
 - プロセスが強制終了されたときのように、終了の hook が来ないままセッションが終わったときは、そのセッションの Claude Code のプロセスがいなくなったことをアプリが見て、猫を帰す。
 
@@ -92,4 +92,4 @@ JSON として読めないファイルには手を付けない。
 
 [MIT](LICENSE)
 
-<!-- i18n-source: README.md sha256:5b5c41545bb7351fcf7ef01213a16085192974fe968679e421f4ec361e758d60 -->
+<!-- i18n-source: README.md sha256:ef9cd5fca83233631b73d53fcdefe1b1c6f7ac9ca615795f10e43f963ec879d8 -->

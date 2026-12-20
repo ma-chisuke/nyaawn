@@ -95,18 +95,19 @@ func runInstall(hooks: Bool?) -> Never {
     """)
     // Claude Code tells the app about its sessions through hooks in its settings file.
     let settings = defaultSettingsPath()
-    switch hooksState(settings) {
+    let state = hooksState(settings)
+    switch state {
     case .current:
         print("Claude Code is connected: the hooks are in \(settings).")
     case .none, .other:
-        let ask = hooksState(settings) == .none ? "Connect Claude Code now, by adding the hooks to \(settings)?"
-                                                : "The hooks in \(settings) are not the ones of this copy of nyaawn. Replace them?"
+        let ask = state == .none ? "Connect Claude Code now, by adding the hooks to \(settings)?"
+                                 : "The hooks in \(settings) are of another version or copy of nyaawn. Update them?"
         if hooks ?? confirm(ask) {
             do { print(try editSettings(settings, add: true)) } catch {
                 print("Did not change \(settings): \(error)\nTo change it by hand, see the output of `nyaawn hooks`.")
             }
         } else {
-            print("To connect Claude Code, run:\n  '\(dest.path)' hooks add")
+            print("\(state == .none ? "To connect Claude Code" : "To update the hooks in \(settings)"), run:\n  '\(dest.path)' hooks add")
         }
     }
     exit(0)

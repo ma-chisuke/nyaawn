@@ -4,7 +4,8 @@ import Foundation
 import Testing
 @testable import nyaawn
 
-let command = "'/Applications/Some Folder/nyaawn' hook"
+// The command that this version writes.
+let command = hookCommand(for: "/Applications/Some Folder/nyaawn")
 let other = #"{"hooks": [{"type": "command", "command": "afplay done.aiff"}]}"#
 
 func bytes(_ s: String) -> [UInt8] { Array(s.utf8) }
@@ -89,32 +90,64 @@ func addingKeepsEveryOtherLine(file: String) throws {
     }
 }
 
-@Test func aNewerVersionAddsOnlyTheEventsThatAreMissing() throws {
-    // A file with the hooks of an older nyaawn, which knew fewer events, in the user's own formatting.
-    let old = hookEvents.filter { $0 != "Elicitation" && $0 != "Stop" }
+// A file with the hooks of an older nyaawn in the user's own formatting: fewer events, and the plain command.
+let plain = "'/Applications/Some Folder/nyaawn' hook"
+func olderFile(events: [String], command: String) -> String {
     let entry = "{\"async\": true, \"command\": \"\(command)\", \"timeout\": 10, \"type\": \"command\"}"
-    let groups = old.map { "    \"\($0)\": [\n      {\"hooks\": [\(entry)]}\n    ]" }.joined(separator: ",\n")
-    let file = "{\n  \"hooks\": {\n\(groups),\n    \"Stop\": [\n      \(other)\n    ]\n  },\n  \"model\": \"opus\"\n}\n"
-    #expect(missingEvents(in: bytes(file), command: command) == ["Elicitation", "Stop"])
-    let missing = try #require(missingEvents(in: bytes(file), command: command))
-    let added = text(try addingNyaawnHooks(bytes(file), command: command, events: missing))
-    #expect(try nyaawnHooks(in: bytes(added)).keys.sorted() == hookEvents.sorted())
-    #expect(missingEvents(in: bytes(added), command: command) == nil)
-    // Every line of the old file is still there, in order: the hooks that were there keep their place and their form.
-    var rest = added.components(separatedBy: "\n")[...]
+    let groups = events.map { "    \"\($0)\": [\n      {\"hooks\": [\(entry)]}\n    ]" }.joined(separator: ",\n")
+    return "{\n  \"hooks\": {\n\(groups),\n    \"Stop\": [\n      \(other)\n    ]\n  },\n  \"model\": \"opus\"\n}\n"
+}
+let without = "{\n  \"hooks\": {\n    \"Stop\": [\n      \(other)\n    ]\n  },\n  \"model\": \"opus\"\n}\n"
+
+// Every line of `file` that is not a hook of nyaawn is still in `text`, in the same order.
+func keepsTheLines(of file: String, in text: String, changed: String? = nil) -> Bool {
+    var rest = text.components(separatedBy: "\n")[...]
     for line in file.components(separatedBy: "\n") where line.contains("\"") {
-        let core = line.trimmingCharacters(in: CharacterSet(charactersIn: ","))
-        let at = try #require(rest.firstIndex(where: { $0.contains(core) }))
+        var core = line.trimmingCharacters(in: CharacterSet(charactersIn: ","))
+        if let changed { core = core.replacingOccurrences(of: changed, with: command) }
+        guard let at = rest.firstIndex(where: { $0.contains(core) }) else { return false }
         rest = rest[(at + 1)...]
     }
-    #expect(text(try removingNyaawnHooks(bytes(added))) == "{\n  \"hooks\": {\n    \"Stop\": [\n      \(other)\n    ]\n  },\n  \"model\": \"opus\"\n}\n")
+    return true
 }
 
-@Test func hooksOfAnotherCopyAreReplacedWhole() {
-    let entry = "{\"type\": \"command\", \"command\": \"'/old/place/nyaawn' hook\"}"
-    let file = "{\n  \"hooks\": {\n    \"Stop\": [\n      {\"hooks\": [\(entry)]}\n    ]\n  }\n}\n"
-    #expect(missingEvents(in: bytes(file), command: command) == nil)
-    #expect(missingEvents(in: bytes("{}\n"), command: command) == nil)
+@Test func aNewerVersionAddsOnlyTheEventsThatAreMissing() throws {
+    let file = olderFile(events: hookEvents.filter { $0 != "Elicitation" && $0 != "Stop" }, command: command)
+    let set = try settingNyaawnHooks(bytes(file), command: command)
+    #expect(set.changed == 0 && set.added == ["Elicitation", "Stop"])
+    #expect(try nyaawnHooks(in: set.bytes).keys.sorted() == hookEvents.sorted())
+    // The hooks that were there keep their place and their form.
+    #expect(keepsTheLines(of: file, in: text(set.bytes)))
+    #expect(text(try removingNyaawnHooks(set.bytes)) == without)
+    // A second time changes nothing.
+    let again = try settingNyaawnHooks(set.bytes, command: command)
+    #expect(again.bytes == set.bytes && again.changed == 0 && again.added.isEmpty)
+}
+
+@Test func hooksWithAnOlderCommandGetTheCommandInPlace() throws {
+    // The plain command of older versions, and the command of a copy in another place.
+    for old in [plain, "'/old/place/nyaawn' hook", hookCommand(for: "/old/place/nyaawn")] {
+        let events = hookEvents.filter { $0 != "Stop" }
+        let file = olderFile(events: events, command: old.replacingOccurrences(of: "\"", with: "\\\""))
+        let set = try settingNyaawnHooks(bytes(file), command: command)
+        #expect(set.changed == events.count && set.added == ["Stop"])
+        let found = try nyaawnHooks(in: set.bytes)
+        #expect(found.keys.sorted() == hookEvents.sorted() && found.values.allSatisfy { $0 == [command] })
+        // Only the text of the command changed in the lines that were there.
+        #expect(keepsTheLines(of: file, in: text(set.bytes), changed: old))
+        // The one group for `Stop` is all that is new: ten lines.
+        #expect(text(set.bytes).components(separatedBy: "\n").count - file.components(separatedBy: "\n").count == 10)
+        #expect(text(try removingNyaawnHooks(set.bytes)) == without)
+    }
+}
+
+@Test func twoHooksForOneEventAreTakenOutAndPutInAgain() throws {
+    let entry = "{\"type\": \"command\", \"command\": \"\(plain)\"}"
+    let file = "{\n  \"hooks\": {\n    \"Stop\": [\n      {\"hooks\": [\(entry)]},\n      {\"hooks\": [\(entry)]}\n    ],\n    \"PreCompact\": [\n      {\"hooks\": [\(entry)]}\n    ]\n  }\n}\n"
+    let set = try settingNyaawnHooks(bytes(file), command: command)
+    let found = try nyaawnHooks(in: set.bytes)
+    #expect(found.keys.sorted() == hookEvents.sorted() && found.values.allSatisfy { $0 == [command] })
+    #expect(set.added == hookEvents)
 }
 
 @Test func anEmptyFileGetsAnObject() throws {
@@ -182,6 +215,8 @@ func aFileThatIsNotWhatWeExpectIsRefused(file: String) {
 
 @Test(arguments: [
     ("'/Applications/Some Folder/nyaawn' hook", true),
+    ("[ ! -x '/Applications/Some Folder/nyaawn' ] || exec '/Applications/Some Folder/nyaawn' hook", true),
+    ("[ ! -x '/usr/local/bin/other' ] || exec '/usr/local/bin/other' hook", false),
     ("\"/a b/nyaawn\" hook", true),
     ("~/bin/nyaawn hook", true),
     ("nyaawn hook", true),
@@ -194,4 +229,33 @@ func aFileThatIsNotWhatWeExpectIsRefused(file: String) {
 ])
 func onlyACommandThatRunsOurHookIsOurs(command: String, ours: Bool) {
     #expect(isNyaawnHook(command) == ours)
+}
+
+extension TestsThatStartProcesses {
+    @Test func theCommandDoesNothingWhenTheCopyIsGone() throws {
+        func run(_ command: String) throws -> (status: Int32, out: String) {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/bin/sh")
+            p.arguments = ["-c", command]
+            let pipe = Pipe()
+            p.standardOutput = pipe
+            p.standardError = pipe
+            p.standardInput = FileHandle.nullDevice
+            try p.run()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            p.waitUntilExit()
+            return (p.terminationStatus, String(decoding: data, as: UTF8.self))
+        }
+        let gone = try run(hookCommand(for: "/no such folder/it's gone/nyaawn"))
+        #expect(gone.status == 0 && gone.out == "")
+        // With a program in that place, the command runs it with the one argument hook. /bin/echo stands in for it.
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nyaawn test \(UUID().uuidString) it's")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let exe = dir.appendingPathComponent("nyaawn").path
+        try FileManager.default.createSymbolicLink(atPath: exe, withDestinationPath: "/bin/echo")
+        let there = try run(hookCommand(for: exe))
+        #expect(there.status == 0 && there.out == "hook\n")
+        #expect(isNyaawnHook(hookCommand(for: exe)))
+    }
 }

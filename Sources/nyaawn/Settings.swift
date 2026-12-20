@@ -9,14 +9,22 @@ import Foundation
 let hookEvents = ["SessionStart", "SessionEnd", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure",
                   "PermissionRequest", "PermissionDenied", "Elicitation", "Notification", "Stop", "StopFailure", "Interrupt"]
 
+// The command of a hook for an executable. It does nothing when the executable is gone, as after a user has deleted
+// the installed copy by hand: without the test, Claude Code shows "hook failed" on every event of every session.
+// `exec` puts the hook in the place of the shell, so the test costs no process.
+func hookCommand(for exe: String) -> String {
+    let quoted = "'" + exe.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    return "[ ! -x \(quoted) ] || exec \(quoted) hook"
+}
+
 // The command of a hook: the installed copy if there is one, and otherwise this executable.
 func hookCommand() -> String {
     let installed = Installed.binary.path
-    let exe = FileManager.default.isExecutableFile(atPath: installed) ? installed : (Bundle.main.executablePath ?? CommandLine.arguments[0])
-    return "'" + exe.replacingOccurrences(of: "'", with: "'\\''") + "' hook"
+    return hookCommand(for: FileManager.default.isExecutableFile(atPath: installed) ? installed : (Bundle.main.executablePath ?? CommandLine.arguments[0]))
 }
 
-// Whether a hook's command runs `nyaawn hook`, from whatever place.
+// Whether a hook's command runs `nyaawn hook`, from whatever place: the last thing that it runs is a program named
+// nyaawn with the one argument hook. That holds for the command above, and for the plain form of older versions.
 func isNyaawnHook(_ command: String) -> Bool {
     let c = command.trimmingCharacters(in: .whitespaces)
     guard c.hasSuffix(" hook") else { return false }
@@ -284,13 +292,39 @@ func nyaawnHooks(in bytes: [UInt8]) throws -> [String: [String]] {
 
 enum HooksState { case none, current, other }
 
-// The events that still need a hook, when the file has hooks of nyaawn that all run this command, one for an event,
-// and for no event that nyaawn has dropped. nil when the file has none of them, or other ones.
-func missingEvents(in bytes: [UInt8], command: String) -> [String]? {
-    guard let found = try? nyaawnHooks(in: bytes), !found.isEmpty,
-          found.allSatisfy({ hookEvents.contains($0.key) && $0.value == [command] }) else { return nil }
+// The text of the file with this command in every hook of nyaawn that has another one: a hook of an older version,
+// or of a copy in another place. Only the text of the command changes, so the hooks keep their place and their form.
+func replacingNyaawnCommands(_ bytes: [UInt8], command: String) throws -> (bytes: [UInt8], count: Int) {
+    let reader = JSONReader(bytes)
+    let root = try JSONReader.read(bytes)
+    let quoted = String(decoding: try JSONSerialization.data(withJSONObject: command, options: [.fragmentsAllowed, .withoutEscapingSlashes]), as: UTF8.self)
+    var edits: [TextEdit] = []
+    for event in root["hooks"]?.members ?? [] {
+        for group in event.value.elements ?? [] {
+            for entry in group["hooks"]?.elements ?? [] {
+                guard let value = entry["command"], case .string = value.kind else { continue }
+                let old = try reader.string(value)
+                if isNyaawnHook(old), old != command { edits.append(TextEdit(range: value.start..<value.end, text: quoted)) }
+            }
+        }
+    }
+    return (apply(edits, to: bytes), edits.count)
+}
+
+// The text of the file with the hooks of nyaawn as this version wants them, changing as little as it can:
+// hooks that are there get the command, and events without a hook get one. Only a file whose hooks of nyaawn are
+// not one for an event of today, such as two for one event, has them all taken out and put in again.
+// Returns how many commands changed, and the events that got a hook.
+func settingNyaawnHooks(_ original: [UInt8], command: String) throws -> (bytes: [UInt8], changed: Int, added: [String]) {
+    let space: [UInt8] = [0x20, 0x09, 0x0A, 0x0D]
+    let start = original.allSatisfy({ space.contains($0) }) ? Array("{}\n".utf8) : original
+    let (bytes, changed) = try replacingNyaawnCommands(start, command: command)
+    let found = try nyaawnHooks(in: bytes)
+    guard found.allSatisfy({ hookEvents.contains($0.key) && $0.value.count == 1 }) else {
+        return (try addingNyaawnHooks(try removingNyaawnHooks(bytes), command: command), 0, hookEvents)
+    }
     let missing = hookEvents.filter { found[$0] == nil }
-    return missing.isEmpty ? nil : missing
+    return (missing.isEmpty ? bytes : try addingNyaawnHooks(bytes, command: command, events: missing), changed, missing)
 }
 
 // The settings file of Claude Code for this user.
@@ -320,16 +354,21 @@ func editSettings(_ path: String, add: Bool) throws -> String {
     let before = readSettings(target.path)
     if add, hooksState(target.path) == .current { return "The hooks are already in \(path)." }
     if before.isEmpty, !add { return "There is no \(path), so there are no hooks to remove." }
-    let command = hookCommand()
-    let missing = missingEvents(in: before, command: command)
     var after: [UInt8]
-    if add, let missing {
-        // The hooks that are there are the right ones, and a newer nyaawn has more events. Add only those,
-        // so that the rest of the file stays as the user keeps it.
-        after = try addingNyaawnHooks(before, command: command, events: missing)
+    var did = "Removed the hooks of nyaawn from \(path)"
+    if add {
+        let set = try settingNyaawnHooks(before, command: hookCommand())
+        after = set.bytes
+        var parts: [String] = []
+        if set.changed > 0 { parts.append("Changed the command of \(set.changed) hooks in \(path)") }
+        if set.added.count == hookEvents.count {
+            parts.append("Added the hooks for \(hookEvents.count) events to \(path)")
+        } else if !set.added.isEmpty {
+            parts.append("Added the hooks for \(set.added.joined(separator: ", ")) to \(path)")
+        }
+        did = parts.joined(separator: "\n")
     } else {
-        after = try removingNyaawnHooks(before.isEmpty ? Array("{}\n".utf8) : before)
-        if add { after = try addingNyaawnHooks(after, command: command) }
+        after = try removingNyaawnHooks(before)
     }
     if after == before { return "There are no hooks of nyaawn in \(path)." }
     // Check the result before writing it: it must be JSON, and hold the hooks, or none of them.
@@ -346,9 +385,7 @@ func editSettings(_ path: String, add: Bool) throws -> String {
     try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
     try Data(after).write(to: target, options: .atomic)
     if let mode { try? fm.setAttributes([.posixPermissions: mode], ofItemAtPath: target.path) }
-    let added = add && missing != nil ? "Added the hooks for \(missing!.joined(separator: ", ")) to \(path)"
-                                      : "Added the hooks for \(hookEvents.count) events to \(path)"
-    return (add ? added : "Removed the hooks of nyaawn from \(path)") + note
+    return did + note
 }
 
 // `nyaawn hooks`, `nyaawn hooks add [file]`, and `nyaawn hooks remove [file]`.

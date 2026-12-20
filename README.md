@@ -62,11 +62,11 @@ The hooks run the installed copy, so a later build does not change them until yo
 
 `hooks add` changes nothing else in the file. It keeps the order of your keys and your formatting, and adds its hooks at the end of each event, so a diff shows only added lines.
 `hooks remove` takes out exactly those hooks, which gives back the file as it was.
-When a newer nyaawn knows one more event, `hooks add` adds the hook for that event only, and `install` offers to do so.
+When a newer nyaawn knows one more event or writes its hooks in another way, `hooks add` adds the hook for that event only and changes the command of the others where they are, and `install` offers to do so.
 Both follow a symbolic link, and save the file as it was before to `~/Library/Application Support/nyaawn/settings.backup.json`.
 A file that is not plain JSON is left alone.
 
-- Each hook runs `nyaawn hook`. It reads the event's JSON from stdin, writes a record for the session in `~/Library/Application Support/nyaawn/sessions/`, and prints nothing.
+- Each hook runs `nyaawn hook`, and does nothing when the installed copy is gone. It reads the event's JSON from stdin, writes a record for the session in `~/Library/Application Support/nyaawn/sessions/`, and prints nothing.
 - The hooks have `"async": true`, so Claude Code does not wait for them.
 - If a session ends without its end hook, for example because its process was killed, the app sees that the session's Claude Code process is gone and sends the cat home.
 

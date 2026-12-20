@@ -55,6 +55,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `docs/` | The design notes, and the images in the READMEs. |
 | `scripts/` | Checks of this repository, the build of a release, and `install.sh`, which users run to install without Homebrew. |
 | `.github/workflows/` | The workflow that runs the tests on every pull request, and the one that builds a release. |
+| `SECURITY.md` | How to report a vulnerability, and what the app touches. Change it when the app touches something else. |
 | `out/` | Images that you draw while you work. Git ignores it. |
 
 ## Rules
@@ -67,6 +68,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - **Ask before you change `~/.claude/settings.json`.** It holds the user's settings for every session, not only for this repository. To try `hooks add`, `hooks remove`, or `install --hooks`, give a copy of the file, or set `CLAUDE_CONFIG_DIR` to a scratch folder.
 - **Change a user's settings file as text.** People keep it under version control. `Settings.swift` inserts and deletes text at the places that it has located, so the keys keep their order and the file its formatting, and `hooks remove` gives back the file as it was. Do not read the file into a dictionary and write it back.
 - **Keep open work in the issues on GitHub.** A task, a known fault, an open question, or something that is not yet verified is an issue, not an entry in a list in a document. Write issues in English. Record what you find, try, or decide for an issue in a comment on that issue, not in `docs/design.md`, and close the issue when it is settled. `docs/design.md` changes when the way the app works changes.
+- **Pin each action in a workflow to a full commit SHA**, with its version in a comment after it, as in `actions/checkout@<sha> # v7.0.1`. The repository refuses to run a workflow that names an action by a tag or a branch.
 - Do not draw or name the cats after an existing work or character, such as Nyan Cat.
 - This repository is public, and so are its issues and their comments. Keep out of all of them what must not be public: real names, email addresses other than GitHub's noreply addresses, paths or files from your own machine, and the names or contents of other projects on it.
 
@@ -116,6 +118,10 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | app bundle | アプリバンドル |
 | workflow (of GitHub Actions) | ワークフロー |
 | pull request | プルリクエスト |
+| squash (of a merge) | スカッシュ |
+| action (of GitHub Actions) | Action |
+| vulnerability, private report, security advisory | 脆弱性、非公開の報告、セキュリティアドバイザリ |
+| maintainer | メンテナー |
 | translation (of a document) | 対訳 |
 | source (of a translation) | 原文 |
 
@@ -125,11 +131,13 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - Commit as ma-chisuke, with the GitHub noreply address. The local Git settings of this clone set both.
 - Push only after the user agrees.
 - `main` takes a change only through a pull request, and only after its check `test` has passed. Work on a branch. Nobody can push to `main`, force-push it, or move a release tag.
+- GitHub merges a pull request as one commit (a squash). The subject of that commit is the title of the pull request, and its body is the messages of the commits. Write the title as you write the subject of a commit.
 
 ## Releases
 
 - The version is in `Sources/nyaawn/Version.swift`. A release is the tag `v<version>` on the commit that sets it.
 - A pushed tag starts the workflow in `.github/workflows/release.yml`. It runs the tests, builds the files with `scripts/release.sh`, and makes a draft of the release. A tag is a push: push it only after the user agrees.
 - The user publishes the draft. Write its notes for the people who use the app, and say there when the cat of a directory changes.
+- A published release cannot change: GitHub locks its tag and its files. Before the user publishes the draft, download `nyaawn.rb` and the archive from it, and check them. A fault that shows later needs a new version.
 - Then copy `nyaawn.rb` from the release to `Formula/nyaawn.rb` in the tap, `ma-chisuke/homebrew-nyaawn`.
 - The formula and `scripts/install.sh` download a published release, and only from a public repository. To try them before that, give them the files of `scripts/release.sh`: set `NYAAWN_RELEASE_URL` to a `file://` URL of `out/release` for the script, and put the formula with such a `url` into a tap that you make with `brew tap-new` and remove again.

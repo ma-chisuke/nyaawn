@@ -55,6 +55,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `docs/` | 設計のメモと、README に載せる画像。 |
 | `scripts/` | このリポジトリのチェック、リリースのビルド、`install.sh`。`install.sh` は、ユーザーが Homebrew なしで入れるときに実行する。 |
 | `.github/workflows/` | プルリクエストのたびにテストを実行するワークフローと、リリースをビルドするワークフロー。 |
+| `SECURITY.md` | 脆弱性の報告の方法と、アプリが触れるもの。アプリが触れるものが変わったら、ここも変える。 |
 | `out/` | 作業中に描いた画像。Git は無視する。 |
 
 ## 決まり
@@ -67,6 +68,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - **`~/.claude/settings.json` を変える前に、ユーザーに聞く。** このファイルには、このリポジトリだけでなく、すべてのセッションの設定が入っている。`hooks add`・`hooks remove`・`install --hooks` を試すときは、ファイルの写しを指定するか、`CLAUDE_CONFIG_DIR` をスクラッチのフォルダに向ける。
 - **ユーザーの設定ファイルは、テキストのまま変える。** このファイルをバージョン管理している人がいる。`Settings.swift` は、位置を突き止めた場所でだけテキストを足したり消したりする。そのため、キーの順番もファイルの書式も変わらず、`hooks remove` のあとのファイルは足す前と同じになる。ファイルを辞書に読み込んで書き戻す方法は使わない。
 - **残っている作業は GitHub の issue にする。** 作業、わかっている不具合、決めていないこと、まだ確かめていないことは、文書の中の一覧に足さず、issue にする。issue は英語で書く。issue について調べたこと、試したこと、決めたことは、`docs/design.md` ではなく、その issue のコメントに書く。片がついたら issue を閉じる。`docs/design.md` を変えるのは、アプリの仕組みが変わったときである。
+- **ワークフローの Action は、コミットの完全な SHA で指定する。** バージョンは、`actions/checkout@<sha> # v7.0.1` のように、そのあとのコメントに書く。Action をタグやブランチで指定したワークフローは、このリポジトリでは実行されない。
 - 既存の作品やキャラクター（Nyan Cat など）に似せた絵や名前にしない。
 - このリポジトリは公開している。issue とそのコメントも公開されている。そのどれにも、公開してはいけないものを入れない。実名、GitHub の noreply 以外のメールアドレス、自分のマシンのパスやファイル、そのマシンにあるほかのプロジェクトの名前や中身がそれにあたる。
 
@@ -116,6 +118,10 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | app bundle | アプリバンドル |
 | workflow (of GitHub Actions) | ワークフロー |
 | pull request | プルリクエスト |
+| squash (of a merge) | スカッシュ |
+| action (of GitHub Actions) | Action |
+| vulnerability, private report, security advisory | 脆弱性、非公開の報告、セキュリティアドバイザリ |
+| maintainer | メンテナー |
 | translation (of a document) | 対訳 |
 | source (of a translation) | 原文 |
 
@@ -125,13 +131,15 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - コミットの作成者は ma-chisuke で、メールアドレスは GitHub の noreply のものにする。このクローンのローカルの Git の設定で、どちらも設定してある。
 - push は、ユーザーの了承を得てからにする。
 - `main` に変更を入れられるのはプルリクエストだけで、そのチェック `test` が通ったあとに限る。作業はブランチで行う。`main` への push と force push、リリースのタグの付け替えは、誰にもできない。
+- GitHub は、プルリクエストを1つのコミットにまとめてマージする（スカッシュ）。そのコミットの件名はプルリクエストのタイトルに、本文は各コミットのメッセージになる。タイトルは、コミットの件名と同じ書き方で書く。
 
 ## リリース
 
 - バージョンは `Sources/nyaawn/Version.swift` にある。リリースは、そのバージョンにしたコミットに付けるタグ `v<version>` である。
 - タグを push すると、`.github/workflows/release.yml` のワークフローが動く。ワークフローは、テストを実行し、`scripts/release.sh` でファイルを作り、リリースの下書きを作る。タグも push なので、ユーザーの了承を得てから push する。
 - 下書きを公開するのはユーザーである。リリースノートは、アプリを使う人に向けて書く。ディレクトリの猫が変わるときは、そこに書く。
+- 公開したリリースは変えられない。GitHub が、そのタグとファイルを固定する。ユーザーが下書きを公開する前に、下書きから `nyaawn.rb` とアーカイブをダウンロードして確かめる。あとで見つかった不具合は、新しいバージョンで直す。
 - そのあと、リリースの `nyaawn.rb` を、tap（`ma-chisuke/homebrew-nyaawn`）の `Formula/nyaawn.rb` に写す。
 - formula と `scripts/install.sh` がダウンロードできるのは、公開リポジトリの、公開したリリースだけである。その前に試すには、`scripts/release.sh` が作ったファイルを渡す。スクリプトには、`NYAAWN_RELEASE_URL` に `out/release` の `file://` の URL を設定する。formula は、`url` をそのような URL にして、`brew tap-new` で作った tap に置き、試したあとで tap を消す。
 
-<!-- i18n-source: AGENTS.md sha256:97b87c7cac5e0f1a2a3cd5e41061b427ddcbba1d3c2121e5cce5dcf800074389 -->
+<!-- i18n-source: AGENTS.md sha256:e2b9a2457381718fe9b5d44c87f15855713bec4ba1224ff52199e9c1a615d2ad -->

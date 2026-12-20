@@ -95,6 +95,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | terminal multiplexer, pane, tab | ターミナルマルチプレクサ、ペイン、タブ |
 | server, client (of a multiplexer) | サーバー、クライアント |
 | terminal device | 端末デバイス |
+| subagent, background task | サブエージェント、バックグラウンドのタスク |
 | issue (on GitHub) | issue |
 | translation (of a document) | 対訳 |
 | source (of a translation) | 原文 |
@@ -105,4 +106,4 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - コミットの作成者は ma-chisuke で、メールアドレスは GitHub の noreply のものにする。このクローンのローカルの Git の設定で、どちらも設定してある。
 - push は、ユーザーの了承を得てからにする。
 
-<!-- i18n-source: AGENTS.md sha256:46ecddd443e673c59856cfeb796d323bbc685ae13f5a93b4a423b4fdb44eae4e -->
+<!-- i18n-source: AGENTS.md sha256:cbf5b487e8db71dbf0334ec3d9399bc698b2e1fc01a9b5bf122c918f401a1460 -->

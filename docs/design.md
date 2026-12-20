@@ -28,6 +28,7 @@ It will be open source.
 - **The same working directory always gets the same cat,** so that people can learn which cat belongs to which repository.
 - **The name is nyaawn** (2026-12-19). It is said like "nyaan" (ニャーン): a cat's "nya" and a "yawn", for the cat that stretches and yawns when its work is done. The owner chose it from about 40 candidates. No notable project on GitHub or Homebrew uses the name.
 - **The app runs from a copy in Application Support, and launchd starts it at login** (2026-12-20). `nyaawn install` copies the executable to `~/Library/Application Support/nyaawn/bin/nyaawn` and adds a launch agent, which starts the app at each login and again after a crash. The hooks run the same copy. Before this, the app lived in a terminal, and the hooks ran the build output, so every build changed the hook of every session at once. A launch agent needs no app bundle, so whether to ship one is still open ([issue 7](https://github.com/ma-chisuke/nyaawn/issues/7)).
+- **A cat shows done only when the answer is there** (2026-12-20). A session that stops while a subagent of it still runs in the background showed the check mark, then went back to working when the subagent reported, and showed the check mark again. The owner wants the check mark to mean that it is their turn, so the cat now stays at working until the subagent has ended. A shell command in the background does not hold the cat: it can be a server that never ends, and then the cat would never show done.
 - **nyaawn writes its hooks into the settings file of Claude Code, as text** (2026-12-20). Merging 12 hook groups by hand was the hardest step for a new user. `nyaawn install` asks whether to add them, and `hooks add` and `hooks remove` do it on their own. People keep this file under version control, so the change has to be as small as a careful hand would make it. Reading the file into a dictionary and writing it back would reorder its keys and reformat it. So `Settings.swift` finds where each value begins and ends, and inserts or deletes text only there: a diff shows added lines only, and removing the hooks gives back the file byte for byte. One exception: a list that was already empty under `hooks` goes away with the hooks. Without a terminal, `install` and `uninstall` leave the file alone unless `--hooks` is given, so that a script or an agent cannot change a user's settings by accident.
 - **Private until the app works well, then public again under the MIT license** (2026-12-19). The repository was public at first. The owner decided to make it private, to raise the quality first, and to check everything once before it goes public again.
 - **Documents in English, each with a Japanese translation next to it,** as in the owner's other projects. The rules are in [AGENTS.md](../AGENTS.md).
@@ -45,7 +46,8 @@ It will be open source.
 | `PreToolUse` | working, or waiting when the tool is `AskUserQuestion` |
 | `PermissionRequest`, `Elicitation` | waiting |
 | `Notification` | waiting when `notification_type` is `permission_prompt`, `elicitation_dialog`, `elicitation_url_dialog`, or `agent_needs_input`. Other types, such as `idle_prompt`, change nothing. |
-| `Stop`, `StopFailure` | done |
+| `Stop` | done, or working while a subagent of the session still runs in the background |
+| `StopFailure` | done |
 | `Interrupt` | idle |
 | `SessionEnd` | The record is removed, and the cat walks away. |
 
@@ -68,6 +70,12 @@ Another one, such as a hook that runs the checks of a project, can take minutes,
 So the app, not the hook, decides when a cat shows done.
 After `Stop`, it looks for the other processes that the Claude Code process started within half a second of the hook, and shows working while they run.
 When they ran for 3 seconds or more, the app takes them for checks, and waits 10 more seconds for Claude to go on. Hooks that end sooner, such as one that plays a sound, add no wait.
+
+A session can also stop while a subagent that it started still runs in the background.
+The input of `Stop` lists such work in `background_tasks`. When the list holds a task of type `subagent` with status `running`, the hook writes working, not done.
+The session goes on by itself when the subagent ends, and also when the user stops the subagent: `UserPromptSubmit` arrives, although the user typed nothing, and the next `Stop` has an empty list.
+Each tool call of the subagent writes the record again. If nothing touches the record for 10 minutes after such a `Stop`, the app takes the subagent for gone and shows done.
+A task of type `shell` does not hold the cat, because a development server never ends.
 The `idle_prompt` notification ends the wait at once, because it says that Claude waits for input.
 A hook that runs for more than 10 minutes no longer holds the cat.
 `nyaawn watch` prints both states of each session as they change: the one in the record, and the one that the cat shows.

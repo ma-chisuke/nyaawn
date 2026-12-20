@@ -170,6 +170,7 @@ final class StopHooks {
     // How long to wait after such hooks for Claude to go on.
     static let grace = 10.0
     // A hook that never ends, such as one that runs in the background, does not hold the cat for ever.
+    // Neither does a subagent that the session waits for and that gives no sign of life.
     static let limit = 600.0
 
     private struct Watch {
@@ -185,6 +186,14 @@ final class StopHooks {
         var seen: Set<String> = []
         let out = records.map { r -> SessionRecord in
             seen.insert(r.session_id)
+            // A `Stop` that left the state at working waits for a subagent. Each tool call of the subagent writes the
+            // record again. A record that nothing has touched for this long is of a subagent that is taken for gone.
+            if r.state == .working, r.event == "Stop", now - r.updated >= StopHooks.limit {
+                watches[r.session_id] = nil
+                var done = r
+                done.state = .done
+                return done
+            }
             // An event after `Stop` that leaves the state at done, such as the notification that Claude waits for input,
             // ends the watch as well.
             guard r.state == .done, r.event == "Stop", let pid = r.pid else {
@@ -218,6 +227,14 @@ final class StopHooks {
 
 // MARK: - hook
 
+// Whether a session that stops still has a subagent that runs in the background. Its answer is not there yet, and
+// it goes on by itself when the subagent ends, or when the user stops the subagent: then `UserPromptSubmit` arrives,
+// although the user typed nothing. A shell in the background does not count, because a development server never ends.
+func waitsForSubagent(_ input: [String: Any]) -> Bool {
+    let tasks = input["background_tasks"] as? [[String: Any]] ?? []
+    return tasks.contains { ($0["type"] as? String) == "subagent" && ($0["status"] as? String) == "running" }
+}
+
 // Maps a hook event to a state. nil means: keep the current state.
 func nextState(event: String, input: [String: Any], previous: SessionState?) -> SessionState? {
     switch event {
@@ -235,7 +252,9 @@ func nextState(event: String, input: [String: Any], previous: SessionState?) -> 
         default:
             return nil
         }
-    case "Stop", "StopFailure":
+    case "Stop":
+        return waitsForSubagent(input) ? .working : .done
+    case "StopFailure":
         return .done
     case "Interrupt":
         return .idle

@@ -35,6 +35,26 @@ func anEventSetsTheState(event: String, state: SessionState) {
     #expect(nextState(event: "Notification", input: [:], previous: .working) == nil)
 }
 
+@Test func aStopWithARunningSubagentIsNotDone() {
+    func stop(_ tasks: [[String: Any]]) -> SessionState? {
+        nextState(event: "Stop", input: ["background_tasks": tasks, "session_crons": [Any]()], previous: .working)
+    }
+    let subagent: [String: Any] = ["id": "a1", "type": "subagent", "status": "running", "description": "Read a file", "agent_type": "general-purpose"]
+    let shell: [String: Any] = ["id": "b1", "type": "shell", "status": "running", "description": "Serve", "command": "npm run dev"]
+    #expect(stop([subagent]) == .working)
+    #expect(stop([shell, subagent]) == .working)
+    // A shell in the background can be a server that never ends, so it does not hold the cat.
+    #expect(stop([shell]) == .done)
+    #expect(stop([]) == .done)
+    var ended = subagent
+    ended["status"] = "completed"
+    #expect(stop([ended]) == .done)
+    // A failure is the user's turn, whatever still runs.
+    #expect(nextState(event: "StopFailure", input: ["background_tasks": [subagent]], previous: .working) == .done)
+    // An input in a shape that is not known is done, as before.
+    #expect(nextState(event: "Stop", input: ["background_tasks": "none"], previous: .working) == .done)
+}
+
 @Test func aSessionStartKeepsTheStateOfAResumedSession() {
     #expect(nextState(event: "SessionStart", input: [:], previous: nil) == .idle)
     #expect(nextState(event: "SessionStart", input: [:], previous: .working) == .working)
@@ -162,6 +182,20 @@ func end(_ hook: Process) {
         later.event = "Notification"
         later.updated = t + 4
         #expect(stops.settle([later], now: t + 4.1)[0].state == .done)
+    }
+
+    @Test func aSubagentWithoutASignOfLifeDoesNotHoldTheCatForEver() {
+        // The record of a `Stop` that found a subagent still running.
+        let record = SessionRecord(session_id: "s-sub", cwd: "/work/site", state: .working, event: "Stop",
+                                   updated: 1000, started: 900, pid: getpid(), flash: nil)
+        let stops = StopHooks()
+        #expect(stops.settle([record], now: 1001)[0].state == .working)
+        #expect(stops.settle([record], now: 1000 + StopHooks.limit - 1)[0].state == .working)
+        #expect(stops.settle([record], now: 1000 + StopHooks.limit + 1)[0].state == .done)
+        // A tool call of the subagent writes the record again, and that one has no limit.
+        var tool = record
+        tool.event = "PreToolUse"
+        #expect(stops.settle([tool], now: 1000 + StopHooks.limit + 1)[0].state == .working)
     }
 
     @Test func doneWithoutOtherHooksShowsAtOnce() {

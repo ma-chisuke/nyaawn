@@ -72,7 +72,7 @@ func makeSheet(_ path: String) {
         ("Walk 1", .walk(0)), ("Walk 2", .walk(1)), ("Walk 3", .walk(2)), ("Walk 4", .walk(3)),
         ("Sleep 1", .sleep(0)), ("Sleep 2", .sleep(1)), ("Stretch", .stretch),
         ("Groom 1", .groom(0)), ("Groom 2", .groom(1)), ("Bristle", .bristle),
-        ("Play 1", .play(0)), ("Play 2", .play(1)), ("Play 3", .play(2)),
+        ("Type 1", .typing(0)), ("Type 2", .typing(1)), ("Type 3", .typing(2)),
     ]
     let poseCell: CGFloat = 124, poseGap: CGFloat = 8, poseRowH: CGFloat = 108
     let poseLooks = [sampleLooks[0], sampleLooks[3], sampleLooks[2], sampleLooks[15]]

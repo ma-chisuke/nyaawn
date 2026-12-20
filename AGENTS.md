@@ -66,7 +66,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | pose | 姿勢 |
 | sprite sheet (`sheet`) | 絵の一覧 |
 | film (`film`) | コマ送りの絵 |
-| ball of yarn | 毛糸玉 |
+| laptop | ノートパソコン |
 | bubble, check mark | 吹き出し、チェックの印 |
 | strip (at the bottom of the screen) | 帯 |
 | hook, hook event | hook、hook の出来事 |

@@ -9,9 +9,8 @@ enum Action {
     case sleep
     // Shows the check mark over a cat whose session has finished.
     case announce
-    // One frame of play: the pose, and where the ball of yarn is, in pixels of the art.
-    // The ball's center is `away` pixels to the left of the cat's, and `lift` pixels above the ground.
-    case toy(Pose, away: Int, lift: Int)
+    // One frame at the laptop: the pose, and whether the code on the screen scrolls by a line.
+    case desk(Pose, scroll: Bool)
 }
 
 final class Cat {
@@ -26,7 +25,8 @@ final class Cat {
     var leaving = false
     var sleeping = false
     var announced = false
-    var toy: (away: Int, lift: Int)?
+    var atDesk = false
+    var screen = 0
     // Frames since the session entered its state.
     var since = 0
     var actions: [Action] = []
@@ -35,7 +35,7 @@ final class Cat {
     var walkFrame = 0
     var age = 0
     private var cache: [Pose: Pixels] = [:]
-    private(set) lazy var yarn = [yarnPixels(look, turn: 0), yarnPixels(look, turn: 1)]
+    private(set) lazy var laptop = (0..<codeLines.count).map { laptopPixels(look, screen: $0) }
 
     init(id: String, look: Look, label: String, slot: Int, x: Double, state: SessionState, flash: Double?) {
         self.id = id; self.look = look; self.label = label; self.slot = slot; self.x = x
@@ -54,7 +54,7 @@ final class Stage {
     static let height: CGFloat = 120
     static let scale: CGFloat = 3
     static let speed = 4.5
-    static let spacing = 84.0
+    static let spacing = 90.0
     // A cat naps when nothing has happened for this many frames: 10 minutes after its session finished, 3 when idle.
     static let doneNap = 6000, idleNap = 1800
     static let labelWidth: CGFloat = 74
@@ -125,7 +125,7 @@ final class Stage {
 
     private func step(_ cat: Cat) {
         cat.age += 1
-        cat.toy = nil
+        cat.atDesk = false
         if cat.leaving { _ = walk(cat, to: width + 200); return }
         if cat.entering {
             if walk(cat, to: slotX(cat.slot)) { cat.entering = false; cat.pose = .sit }
@@ -144,10 +144,11 @@ final class Stage {
         case .announce:
             cat.announced = true
             cat.actions.removeFirst()
-        case .toy(let p, let away, let lift):
+        case .desk(let p, let scroll):
             cat.pose = p
             cat.flip = false
-            cat.toy = (away, lift)
+            cat.atDesk = true
+            if scroll { cat.screen += 1 }
             cat.actions.removeFirst()
         }
     }
@@ -156,35 +157,20 @@ final class Stage {
         (0..<Int.random(in: 5...8)).flatMap { _ in [Action.hold(.groom(0), 2), .hold(.groom(1), 2)] }
     }
 
-    // A bout of play with the ball of yarn. The ball stays on the cat's left, clear of the next cat.
-    private func play() -> [Action] {
-        let rest = 11
-        func frames(_ pose: Pose, _ away: Int, _ lift: Int = 0, _ n: Int = 1) -> [Action] {
-            Array(repeating: Action.toy(pose, away: away, lift: lift), count: n)
+    // A bout of work at the laptop: the cat types with one paw, and the code scrolls up the screen.
+    private func work() -> [Action] {
+        func frames(_ pose: Pose, _ n: Int, scroll: Bool = false) -> [Action] {
+            (0..<n).map { Action.desk(pose, scroll: scroll && $0 == 0) }
         }
-        // The cat watches the ball, and its tail flicks.
-        func watch(_ n: Int) -> [Action] {
-            (0..<n).flatMap { i in frames(i % 2 == 0 ? .sit : .play(0), rest, 0, 3) }
+        var a: [Action] = []
+        // Each key press: the paw comes down on the keyboard, then lifts. A line of code appears every other press.
+        for i in 0..<Int.random(in: 4...12) { a += frames(.typing(2), 1, scroll: i % 2 == 0) + frames(.typing(1), 1) }
+        switch Int.random(in: 0..<6) {
+        case 0: a += frames(.groom(1), Int.random(in: 8...14))                      // It thinks, with a paw at its mouth.
+        case 1: a += frames(.typing(0), 3) + frames(.blink, 1) + frames(.sit, 4)      // It looks up, and its tail flicks.
+        default: a += frames(.typing(2), Int.random(in: 2...4))                       // It rests the paw on the keys.
         }
-        switch Int.random(in: 0..<10) {
-        case 0..<4:
-            // It bats the ball away, and the ball rolls out and back.
-            var a = frames(.play(1), rest, 0, 2)
-            for away in [13, 15, 16, 16] { a += frames(.play(2), away) }
-            for away in [15, 14, 12] { a += frames(.play(0), away) }
-            return a + watch(Int.random(in: 1...2))
-        case 4..<8:
-            // It tosses the ball up and catches it, once to three times.
-            let up = Bool.random() ? [3, 6, 8, 9, 8, 6, 3] : [4, 8, 11, 13, 14, 13, 11, 8, 4]
-            var a: [Action] = []
-            for _ in 0..<Int.random(in: 1...3) {
-                a += frames(.play(1), rest, 0, 1)
-                for (i, lift) in up.enumerated() { a += frames(i == 0 || i == up.count - 1 ? .play(1) : .play(0), rest, lift) }
-            }
-            return a + frames(.play(1), rest, 0, 1) + watch(1)
-        default:
-            return watch(Int.random(in: 2...4)) + frames(.blink, rest, 0, 1)
-        }
+        return a
     }
 
     private func nap(_ cat: Cat) -> [Action] {
@@ -193,7 +179,7 @@ final class Stage {
     }
 
     // Chooses what the cat does next, from the state of its session.
-    // A working cat moves in place, so that it shows without drawing the eye. The bubbles are for the states that need the user.
+    // A working cat works in place, so that it shows without drawing the eye. The bubbles are for the states that need the user.
     private func plan(_ cat: Cat) -> [Action] {
         switch cat.state {
         case .idle:
@@ -202,7 +188,7 @@ final class Stage {
             if Int.random(in: 0..<4) == 0 { a += groomBout() }
             return a
         case .working:
-            return play()
+            return work()
         case .waiting:
             return [.hold(.meow, 4), .hold(.sit, 3), .hold(.meow, 4), .hold(.sit, 10)]
         case .done:
@@ -221,9 +207,9 @@ final class Stage {
         for cat in cats.values.sorted(by: { $0.x < $1.x }) {
             drawSprite(ctx, cat.pixels(cat.pose), centerX: CGFloat(cat.x), bottom: ground, scale: Stage.scale,
                        flip: cat.flip, anchorCol: headCenter(cat.pose))
-            if let toy = cat.toy {
-                drawSprite(ctx, cat.yarn[(toy.away + toy.lift) % 2], centerX: CGFloat(cat.x) - (CGFloat(toy.away) + 0.5) * Stage.scale,
-                           bottom: ground - CGFloat(toy.lift) * Stage.scale, scale: Stage.scale)
+            if cat.atDesk {
+                drawSprite(ctx, cat.laptop[cat.screen % cat.laptop.count], centerX: CGFloat(cat.x) - 12 * Stage.scale,
+                           bottom: ground, scale: Stage.scale)
             }
         }
         // Bubbles and names go in front of the cats. The name under the pointer goes last, in full.

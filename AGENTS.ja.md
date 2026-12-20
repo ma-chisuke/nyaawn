@@ -66,7 +66,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | pose | 姿勢 |
 | sprite sheet (`sheet`) | 絵の一覧 |
 | film (`film`) | コマ送りの絵 |
-| ball of yarn | 毛糸玉 |
+| laptop | ノートパソコン |
 | bubble, check mark | 吹き出し、チェックの印 |
 | strip (at the bottom of the screen) | 帯 |
 | hook, hook event | hook、hook の出来事 |
@@ -84,4 +84,4 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - コミットの作成者は ma-chisuke で、メールアドレスは GitHub の noreply のものにする。このクローンのローカルの Git の設定で、どちらも設定してある。
 - push は、ユーザーの了承を得てからにする。
 
-<!-- i18n-source: AGENTS.md sha256:6b5b31f622475c6d58b5afb9aa3fe1a7ee4ad077b55d894f982e43e90bd44c6e -->
+<!-- i18n-source: AGENTS.md sha256:a0e9b6d751089c620f165cc867c45e476327ef2bd22d3c595a7e9b916f1ab9ff -->

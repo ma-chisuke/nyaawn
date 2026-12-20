@@ -182,7 +182,7 @@ func lookFor(key: String) -> Look {
 //   F f near and far paws / T tail / Z tail stripes / E e left and right eye / H eye highlight
 //   V eyelid / N nose / I inner ear / K cheek / M mouth / U tongue / m eyebrow dots
 //   C collar / G bell / Y bandana, ribbon / y ribbon knot / g glasses / z sleep mark
-//   r R ball of yarn and its strands
+//   t d laptop frame and keyboard / s screen / a b c lines of code
 typealias Grid = [[Character]]
 
 func blank(_ w: Int, _ h: Int) -> Grid { Grid(repeating: [Character](repeating: ".", count: w), count: h) }
@@ -316,7 +316,7 @@ func legCells(x: Int, slant: Int, top: Int, bottom: Int, near: Bool) -> [(Int, I
 
 // MARK: - Poses
 
-enum Pose: Hashable { case sit, blink, meow, walk(Int), sleep(Int), stretch, groom(Int), bristle, play(Int) }
+enum Pose: Hashable { case sit, blink, meow, walk(Int), sleep(Int), stretch, groom(Int), bristle, typing(Int) }
 
 // The column of the face's center. Sprites are placed by this column, so the face stays put when the pose changes.
 func headCenter(_ pose: Pose) -> CGFloat {
@@ -325,7 +325,7 @@ func headCenter(_ pose: Pose) -> CGFloat {
     case .walk: return 17
     case .sleep: return 15
     case .bristle: return 20
-    case .play: return 12
+    case .typing: return 12
     }
 }
 
@@ -399,14 +399,27 @@ let bristleBody = [
     "..FFF..........",
 ]
 
-// The ball of yarn that a cat plays with while its session works, in two turns of its strands.
-// The stage moves it apart from the cat, so it has its own grid, with room for the outline.
-let yarnBall = [
-    [".......", "..rrr..", ".rrRrr.", ".rRrrR.", ".rrrRr.", "..rrr..", "......."],
-    [".......", "..rrr..", ".rRrrr.", ".rrrRr.", ".RrRrr.", "..rrr..", "......."],
-]
+// The laptop that a cat types on while its session works. It stands on the cat's left, with the screen toward the viewer.
+// The stage draws it apart from the cat. The lines of code scroll: `screen` is the number of the top line.
+let codeLines = ["aa...", ".bbb.", ".c.a.", "aaa..", ".bb..", ".cc.b", "a....", ".aab."]
 
-func yarnPixels(_ look: Look, turn: Int) -> Pixels { render(yarnBall[turn % 2].map { Array($0) }, look) }
+func laptopPixels(_ look: Look, screen: Int) -> Pixels {
+    var g: Grid = [
+        "............",
+        ".ttttttt....",
+        ".tssssst....",
+        ".tssssst....",
+        ".tssssst....",
+        ".tssssst....",
+        ".ttttttt....",
+        ".dddddddddd.",
+        "............",
+    ].map { Array($0) }
+    for row in 0..<4 {
+        for (i, ch) in codeLines[(screen + row) % codeLines.count].enumerated() where ch != "." { g[2 + row][2 + i] = ch }
+    }
+    return render(g, look)
+}
 
 func sitCollar() -> [(Int, Int)] { (4...13).map { ($0, 11) } }
 func sitBandana() -> [(Int, Int)] {
@@ -474,9 +487,9 @@ func build(_ look: Look, _ pose: Pose) -> Grid {
         neckwear(&g, look, collarCells: sitCollar(), bell: [(8, 12), (9, 12)], bandana: sitBandana())
         return g
 
-    case .play(let f):
-        // The cat as it plays with the ball of yarn on its left. Frame 0: it watches, with a flick of the tail.
-        // 1: it lifts a paw. 2: it reaches out with the paw.
+    case .typing(let f):
+        // The cat at its laptop, which stands on its left. Frame 0: it looks up, with a flick of the tail.
+        // 1: the paw is up. 2: the paw is down on the keys.
         var g = blank(21, 18)
         let ox = 3
         func at(_ p: [(Int, Int)]) -> [(Int, Int)] { p.map { ($0.0 + ox, $0.1) } }
@@ -544,8 +557,12 @@ func paint(_ ch: Character, _ look: Look) -> UInt32 {
     case "y": return mix(look.accColor ?? c.outline, 0x000000, 0.3)
     case "g": return c.darkFur ? 0xE0C060 : 0x2E2A36
     case "z": return 0x8E93B4
-    case "r": return 0x4FA3C4
-    case "R": return 0x35799A
+    case "t": return 0xC4CAD4
+    case "d": return 0x9BA3B1
+    case "s": return 0x222A3A
+    case "a": return 0x7BD88F
+    case "b": return 0x6FB3F2
+    case "c": return 0xF2C96B
     default: return 0xFF00FF
     }
 }

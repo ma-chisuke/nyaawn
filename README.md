@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-![Five pixel-art cats sit in a row at the bottom of a screen. Two have a ball of yarn, one sits under a check-mark bubble and a label that reads docs, one meows under a "!" bubble and a label that reads web-app, and one has a label that reads infra.](docs/snapshot.png)
+![Five pixel-art cats sit in a row at the bottom of a screen. Two type on small laptops, one sits under a check-mark bubble and a label that reads docs, one meows under a "!" bubble and a label that reads web-app, and one has a label that reads infra.](docs/snapshot.png)
 
 nyaawn puts a pixel-art cat at the bottom of your Mac screen for each Claude Code session.
 Each cat acts out what its session is doing.
@@ -13,7 +13,7 @@ When a session finishes its work, its cat stretches and yawns, and then waits fo
 | The session | The cat |
 |---|---|
 | starts | walks in from the right edge and sits down |
-| is working | plays with a ball of yarn |
+| is working | types on a laptop |
 | asks for permission or for an answer | meows under a "!" bubble, with the name of the repository |
 | has a tool call that fails | bristles |
 | finishes a response | stretches and yawns, then sits under a check-mark bubble, with the name of the repository |

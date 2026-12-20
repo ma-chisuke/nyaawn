@@ -25,6 +25,7 @@ It will be open source.
 - **The strip answers three questions, in this order** (2026-12-20): which sessions call the user, which have finished and wait for the next instruction, and which still work. In the first real sessions, the owner could not tell why there were two cats, or whether a sleeping cat had anything to do with its session. So the two states that need the user each get a bubble, a cat whose session has just finished stays awake, and a working cat types on a laptop. The working cat stays in place: it is the most common state, and motion across the strip would draw the eye away from the user's work. At first the working cat played with a ball of yarn. The owner pointed out that a cat at play does not look like a session at work. The name also asks for work: it is about a cat that yawns when its work is done.
 - **The same working directory always gets the same cat,** so that people can learn which cat belongs to which repository.
 - **The name is nyaawn** (2026-12-19). It is said like "nyaan" (ニャーン): a cat's "nya" and a "yawn", for the cat that stretches and yawns when its work is done. The owner chose it from about 40 candidates. No notable project on GitHub or Homebrew uses the name.
+- **The app runs from a copy in Application Support, and launchd starts it at login** (2026-12-20). `nyaawn install` copies the executable to `~/Library/Application Support/nyaawn/bin/nyaawn` and adds a launch agent, which starts the app at each login and again after a crash. The hooks run the same copy. Before this, the app lived in a terminal, and the hooks ran the build output, so every build changed the hook of every session at once. A launch agent needs no app bundle, so the bundle stays an open question.
 - **Private until the app works well, then public again under the MIT license** (2026-12-19). The repository was public at first. The owner decided to make it private, to raise the quality first, and to check everything once before it goes public again.
 - **Documents in English, each with a Japanese translation next to it,** as in the owner's other projects. The rules are in [AGENTS.md](../AGENTS.md).
 
@@ -77,8 +78,8 @@ The app removes a record when that process is gone, or when the record has not c
 ## Open questions
 
 - Which agents to support: Claude Code only, or Codex and others too.
-- How to ship the app: an app bundle, a Homebrew cask, or both, and how to start it at login.
-- How to install the hooks. Today `nyaawn hooks` only prints them. A command such as `nyaawn install` could write them into the settings file.
+- How to ship the app: a Homebrew formula that builds it, an app bundle, or both. A bundle will matter when the app needs a permission that macOS gives to a bundle, as a click on a cat may.
+- How to install the hooks. Today `nyaawn hooks` only prints them, and `nyaawn install` leaves the settings file alone. A command that writes them must keep the order of the keys in the file, which `JSONSerialization` does not: people keep this file under version control.
 - Whether to register `SubagentStart` and `Elicitation`. The hook maps both to a state, but `nyaawn hooks` does not print them, so they never arrive.
 
 ## Verified in real sessions
@@ -95,19 +96,20 @@ Two test sessions were driven through a terminal, one in the auto permission mod
 - **Closing the terminal sends `SessionEnd`,** and the record was gone 0.4 seconds later. After `kill -9` no `SessionEnd` arrives, and the app removed the record once the process was gone.
 - **`ownerPID` finds the Claude Code process.** In the two test sessions and in a third session, the record held the ID of the `claude` process.
 - **A running session picks up new hooks.** The session that added the hooks to `settings.json` sent events from its next tool call, without a restart.
+- **The cats show over a full-screen app and on another Space.** The owner's screen recording shows both. While the Spaces slide, the cats are gone for about 0.3 seconds: the window is drawn in only one Space at a time, and comes in with the new one.
+- **The login item.** After `install`, launchd runs the app. It came back 9 seconds after `kill -9`, and a second `install` replaced it.
 - **CPU.** On an Apple M2 with a 2560 x 1664 display, the app uses 0.4% of one core with no cats, 1.0% with two cats, and 2.6% with the four cats of `demo`. It holds 12 to 17 MB of memory.
 
 ## Not yet verified
 
-- Whether the cats show over full-screen apps and on other Spaces. The window asks for both, but nobody has looked.
 - `StopFailure`, `PermissionDenied`, and the notification types `elicitation_dialog`, `elicitation_url_dialog`, and `agent_needs_input`. None of them occurred in the test sessions.
 
 ## Next steps
 
-Real sessions are connected (2026-12-19).
-The owner's `~/.claude/settings.json` has the hooks, and they run the release build in the owner's clone, so a new build changes the hook of every session at once.
+Real sessions are connected, and the app is installed on the owner's Mac (2026-12-20).
+The owner's `~/.claude/settings.json` has the hooks, and they run the installed copy.
 
 1. Click a cat to return to the terminal of its session. Today the window passes every click through, so it needs a way to take only the clicks on cats.
-2. Look at the cats over a full-screen app and on another Space. Then support several displays and full-screen apps.
-3. Build an app bundle that can start at login, and a command that installs the hooks.
+2. Support several displays. Decide whether to keep the cats in place while the Spaces slide: that seems to need a private API, and nobody has tried it.
+3. Write the hooks into the settings file from a command, without changing the order of its keys.
 4. Check everything once, and prepare the READMEs for the release, with a GIF of the cats in motion. Then make the repository public again.

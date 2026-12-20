@@ -160,9 +160,10 @@ func runHook() -> Never {
     exit(0)
 }
 
-// Prints the hooks to add to settings.json.
+// Prints the hooks to add to settings.json. They run the installed copy when there is one, and this executable otherwise.
 func printHooks() {
-    let exe = Bundle.main.executablePath ?? CommandLine.arguments[0]
+    let installed = Installed.binary.path
+    let exe = FileManager.default.isExecutableFile(atPath: installed) ? installed : (Bundle.main.executablePath ?? CommandLine.arguments[0])
     let events = ["SessionStart", "SessionEnd", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure",
                   "PermissionRequest", "PermissionDenied", "Notification", "Stop", "StopFailure", "Interrupt"]
     var hooks: [String: Any] = [:]

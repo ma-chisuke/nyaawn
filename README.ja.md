@@ -33,16 +33,22 @@ Swift 5.9 以降（Xcode のコマンドラインツールでよい）と macOS 
 
 ```sh
 swift build -c release
-.build/release/nyaawn          # アプリを起動する。Dock にアイコンは出ない
-.build/release/nyaawn demo     # 別のターミナルで：作り物のセッションで約1分、猫を出す
+.build/release/nyaawn install  # ビルドを入れてアプリを起動し、ログインのたびに起動するようにする
+.build/release/nyaawn demo     # 作り物のセッションで約1分、猫を出す
 ```
 
-アプリを止めるには、起動したターミナルで Ctrl-C を押すか、`pkill -x nyaawn` を実行する。
+アプリは Dock にアイコンを出さない。
+`nyaawn install` は、実行ファイルを `~/Library/Application Support/nyaawn/bin/nyaawn` に写し、LaunchAgent を足す。LaunchAgent は、ログインのたびと、アプリが異常終了したあとに、アプリを起動する。
+ビルドし直したら、もう一度実行して新しいビルドを入れる。
+`nyaawn uninstall` は、アプリを止めて、この2つを消す。
+
+入れずにビルドを試すには `.build/release/nyaawn` を実行し、Ctrl-C で止める。
 
 ## Claude Code とつなぐ
 
 `nyaawn hooks` は、Claude Code の設定（`~/.claude/settings.json`）に足す hook を表示する。
 これを設定に足すと、すべてのセッションの出来事が猫に届く。
+hook は入れた写しを実行するので、あとでビルドし直しても、それを入れるまで hook は変わらない。
 
 ```sh
 .build/release/nyaawn hooks
@@ -66,11 +72,11 @@ swift build -c release
 
 - 猫をクリックして、そのセッションのターミナルに戻る
 - メイン以外のディスプレイ
-- ログイン時に起動するアプリのバンドル
 - 設定ファイルへの hook の書き込み（いまは表示するだけ）
+- 操作スペースを切り替えるあいだも猫をその場に出しておくこと（いまは一瞬消える）
 
 ## ライセンス
 
 [MIT](LICENSE)
 
-<!-- i18n-source: README.md sha256:1ac37476c50e613a7e0c40de3225e5707d2e7ad4756164bfc2ffd5ac38afd766 -->
+<!-- i18n-source: README.md sha256:bb2256cc2cc1b1853f762a135881218e57a04f534a7108848c61a6476170a2a5 -->

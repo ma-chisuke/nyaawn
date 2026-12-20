@@ -74,6 +74,10 @@ func runApp() -> Never {
         print("nyaawn is already running.")
         exit(0)
     }
+    // The lock file holds the ID of the app, so that `install` can stop it.
+    let pid = "\(getpid())\n"
+    ftruncate(lockFD, 0)
+    _ = pid.withCString { pwrite(lockFD, $0, strlen($0), 0) }
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
     app.delegate = appDelegate

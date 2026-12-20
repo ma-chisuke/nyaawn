@@ -4,6 +4,8 @@ let usage = """
 usage: nyaawn [command]
 
   (none)            start the app (a cat appears for each Claude Code session)
+  install           copy this build to Application Support, start it, and start it at each login
+  uninstall         stop the app, and remove the copy and the login item
   hook              called by Claude Code hooks; reads the hook JSON from stdin
   hooks             print the hooks settings to add to ~/.claude/settings.json
   demo              show cats with fake sessions for about a minute (start the app first)
@@ -16,6 +18,8 @@ let args = CommandLine.arguments
 switch args.count > 1 ? args[1] : "run" {
 case "run": runApp()
 case "hook": runHook()
+case "install": runInstall()
+case "uninstall": runUninstall()
 case "hooks": printHooks()
 case "demo": runDemo()
 case "sheet": makeSheet(args.count > 2 ? args[2] : "sheet.png")

@@ -11,7 +11,8 @@ nyaawn は、Claude Code のセッションごとに、画面の下にドット�
 | コマンド | 使いどころ |
 |---|---|
 | `swift build -c release` | `.build/release/nyaawn` をビルドする。初回は約3分、2回目からは数秒かかる。 |
-| `.build/release/nyaawn` | アプリを起動する。Dock にアイコンは出ない。Ctrl-C か `pkill -x nyaawn` で止める。 |
+| `.build/release/nyaawn install` | ビルドを `~/Library/Application Support/nyaawn/bin/nyaawn` に写して起動し、ログインのたびに起動するようにする。`uninstall` で元に戻す。 |
+| `.build/release/nyaawn` | 入れずに、ビルドからアプリを起動する。Dock にアイコンは出ない。Ctrl-C で止める。入れたアプリが動いているあいだは、すぐに終了する。 |
 | `.build/release/nyaawn demo` | 作り物のセッションで、約70秒、猫を出す。先にアプリを起動しておく。 |
 | `.build/release/nyaawn sheet out/sheet.png` | すべての毛色・部品・姿勢を1枚の画像に描く。 |
 | `.build/release/nyaawn snapshot out/snapshot.png` | 作り物の5つのセッションで、画面の下の帯を描く。 |
@@ -36,6 +37,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `Sources/nyaawn/Stage.swift` | 猫それぞれが、コマごとに何をするか。 |
 | `Sources/nyaawn/Sessions.swift` | hook、セッションの記録、hook の出来事から状態への対応。 |
 | `Sources/nyaawn/App.swift` | 窓と、コマを進めるタイマー。 |
+| `Sources/nyaawn/Install.swift` | `install` と `uninstall`。入れた写しとログイン項目を扱う。 |
 | `Sources/nyaawn/Tools.swift` | `sheet`・`snapshot`・`film`・`demo`。 |
 | `docs/` | 設計のメモと、README に載せる画像。 |
 | `scripts/` | このリポジトリのチェック。 |
@@ -46,6 +48,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - **ユーザーより先に、自分で絵を見る。** 絵を変えたら `sheet` と `snapshot` を描き、画像を自分で見る。画面に出す大きさ（1ドット＝3pt）でも見る。動きを変えたら `film` も描く。そのあとで `open out/sheet.png` でユーザーに開く。
 - **ディレクトリごとの猫を変えない。** `lookFor` は、作業ディレクトリのハッシュから毛色と部品を選ぶ。`allCoats` や選ぶ順番を変えると、すべての利用者の猫が別の猫になる。そうなる変更をしたときは、リリースノートに書く。
 - **セッションを遅くしない。** Claude Code は、ツールを呼ぶたびに hook を実行する。hook は標準入力を読んでファイルを1つ書くだけにとどめ、`"async": true` で登録し、何も出力しない。いまは1回あたり約7ms かかる。
+- **確かめたビルドだけを入れる。** すべてのセッションの hook と、画面に出ているアプリは、ビルドではなく入れた写しを実行する。`install` はこの両方を一度に置き換え、猫は歩いて入り直す。
 - **`~/.claude/settings.json` を変える前に、ユーザーに聞く。** このファイルには、このリポジトリだけでなく、すべてのセッションの設定が入っている。
 - 既存の作品やキャラクター（Nyan Cat など）に似せた絵や名前にしない。
 - このリポジトリはいずれ公開する。個人情報を入れない。実名、GitHub の noreply 以外のメールアドレス、自分のマシンのパスやファイルがそれにあたる。
@@ -73,6 +76,8 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | record (of a session) | 記録 |
 | idle, working, waiting, done (states of a session) | 待機中、作業中、呼んでいる、終わった |
 | made-up session | 作り物のセッション |
+| installed copy | 入れた写し |
+| login item, launch agent | ログイン項目、LaunchAgent |
 | permission prompt | 許可の確認 |
 | permission mode | 許可のモード |
 | translation (of a document) | 対訳 |
@@ -84,4 +89,4 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - コミットの作成者は ma-chisuke で、メールアドレスは GitHub の noreply のものにする。このクローンのローカルの Git の設定で、どちらも設定してある。
 - push は、ユーザーの了承を得てからにする。
 
-<!-- i18n-source: AGENTS.md sha256:a0e9b6d751089c620f165cc867c45e476327ef2bd22d3c595a7e9b916f1ab9ff -->
+<!-- i18n-source: AGENTS.md sha256:ce0cd616062f30e02aa4ee61e97eb28789db2daefa3ed75ddeb19c8cb5843b58 -->

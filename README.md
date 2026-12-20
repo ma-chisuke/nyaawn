@@ -33,16 +33,22 @@ You need Swift 5.9 or later (the Xcode Command Line Tools are enough) and macOS 
 
 ```sh
 swift build -c release
-.build/release/nyaawn          # Start the app. It has no Dock icon.
-.build/release/nyaawn demo     # In another terminal: show cats for made-up sessions for about a minute.
+.build/release/nyaawn install  # Install the build, start the app, and start it at each login.
+.build/release/nyaawn demo     # Show cats for made-up sessions for about a minute.
 ```
 
-To stop the app, press Ctrl-C in its terminal, or run `pkill -x nyaawn`.
+The app has no Dock icon.
+`nyaawn install` copies the executable to `~/Library/Application Support/nyaawn/bin/nyaawn` and adds a launch agent, which starts the app at each login and again after a crash.
+Run it again after a build to install the new build.
+`nyaawn uninstall` stops the app and removes both.
+
+To try a build without installing it, run `.build/release/nyaawn`, and stop it with Ctrl-C.
 
 ## Connect Claude Code
 
 `nyaawn hooks` prints the hooks to add to your Claude Code settings (`~/.claude/settings.json`).
 Once they are there, the events of every session reach the cats.
+The hooks run the installed copy, so a later build does not change them until you install it.
 
 ```sh
 .build/release/nyaawn hooks
@@ -66,8 +72,8 @@ The cats are data in `Sources/nyaawn/Sprites.swift`: rows of characters, one cha
 
 - Clicking a cat to return to the terminal of its session
 - Displays other than the main one
-- An app bundle that starts at login
 - Writing the hooks into the settings file (today they are only printed)
+- Staying in place while you switch between Spaces (today the cats are gone for a moment)
 
 ## License
 

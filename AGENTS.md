@@ -13,6 +13,7 @@ Read it before you start.
 | `swift build -c release` | Build `.build/release/nyaawn`. The first build takes about 3 minutes, later ones a few seconds. |
 | `.build/release/nyaawn install` | Copy the build to `~/Library/Application Support/nyaawn/bin/nyaawn`, start it, and start it at each login. `uninstall` undoes it. |
 | `.build/release/nyaawn` | Start the app from the build, without installing it. It has no Dock icon. Stop it with Ctrl-C. It exits at once while the installed app runs. |
+| `.build/release/nyaawn watch` | Print each session's state as it changes: the one in its record, and the one that its cat shows. Stop it with Ctrl-C. |
 | `.build/release/nyaawn demo` | Show cats for made-up sessions for about 70 seconds. Start the app first. |
 | `.build/release/nyaawn focus <session_id>` | Go to the terminal of a session, as a click on its cat does. With `--here`, do it in this process and print each step. |
 | `.build/release/nyaawn sheet out/sheet.png` | Draw every coat, part, and pose into one image. |

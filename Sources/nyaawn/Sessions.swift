@@ -56,7 +56,7 @@ func processAlive(_ pid: Int32) -> Bool {
     kill(pid, 0) == 0 || errno == EPERM
 }
 
-func procInfo(_ pid: pid_t) -> (ppid: pid_t, name: String, tty: String?)? {
+func procInfo(_ pid: pid_t) -> (ppid: pid_t, name: String, tty: String?, started: Double)? {
     var info = kinfo_proc()
     var size = MemoryLayout<kinfo_proc>.stride
     var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
@@ -67,7 +67,26 @@ func procInfo(_ pid: pid_t) -> (ppid: pid_t, name: String, tty: String?)? {
     // The terminal device, such as "ttys003", when the process has one.
     let dev = info.kp_eproc.e_tdev
     let tty = dev == -1 ? nil : devname(dev, S_IFCHR).map { String(cString: $0) }
-    return (info.kp_eproc.e_ppid, name, tty)
+    return (info.kp_eproc.e_ppid, name, tty, startTime(info))
+}
+
+// The time when a process started, in seconds since 1970.
+func startTime(_ info: kinfo_proc) -> Double {
+    let t = info.kp_proc.p_un.__p_starttime
+    return Double(t.tv_sec) + Double(t.tv_usec) / 1e6
+}
+
+// The children of a process, each with the time when it started.
+func children(of parent: pid_t) -> [(pid: pid_t, started: Double)] {
+    var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_ALL]
+    var size = 0
+    guard sysctl(&mib, 3, nil, &size, nil, 0) == 0 else { return [] }
+    // Leave room for processes that start between the two calls.
+    size += size / 8
+    let stride = MemoryLayout<kinfo_proc>.stride
+    var procs = [kinfo_proc](repeating: kinfo_proc(), count: size / stride)
+    guard sysctl(&mib, 3, &procs, &size, nil, 0) == 0 else { return [] }
+    return procs.prefix(size / stride).filter { $0.kp_eproc.e_ppid == parent }.map { ($0.kp_proc.p_pid, startTime($0)) }
 }
 
 // The path of the program that a process runs.
@@ -133,6 +152,68 @@ func loadSessions(cleanup: Bool) -> [SessionRecord] {
         out.append(r)
     }
     return out
+}
+
+// MARK: - Stop hooks that still run
+
+// `Stop` does not say that the turn has ended. Claude Code starts all the Stop hooks of a session at once, and ours
+// is only one of them. Another one, such as a hook that runs the checks of a project, can take minutes, and can then
+// tell Claude to go on. No event reports that: the next one is Claude's next tool call or its next `Stop`.
+// So the app holds a session at working while the hooks that started together with ours still run. After hooks that
+// ran for a while, it waits a little longer for Claude to go on. Hooks that end soon, such as one that plays a sound,
+// do not delay the cat.
+final class StopHooks {
+    // Hooks of one event start within this many seconds of each other.
+    static let together = 0.5
+    // Hooks that ran this long are taken for checks, which may send Claude back to work.
+    static let slow = 3.0
+    // How long to wait after such hooks for Claude to go on.
+    static let grace = 10.0
+    // A hook that never ends, such as one that runs in the background, does not hold the cat for ever.
+    static let limit = 600.0
+
+    private struct Watch {
+        var stop: Double
+        var hooks: [(pid: pid_t, started: Double)]
+        var had: Bool
+        var ended: Double?
+    }
+    private var watches: [String: Watch] = [:]
+
+    // The records, with done turned back into working where the Stop hooks of the session have not settled.
+    func settle(_ records: [SessionRecord], now: Double = Date().timeIntervalSince1970) -> [SessionRecord] {
+        var seen: Set<String> = []
+        let out = records.map { r -> SessionRecord in
+            seen.insert(r.session_id)
+            // An event after `Stop` that leaves the state at done, such as the notification that Claude waits for input,
+            // ends the watch as well.
+            guard r.state == .done, r.event == "Stop", let pid = r.pid else {
+                watches[r.session_id] = nil
+                return r
+            }
+            var w = watches[r.session_id] ?? Watch(stop: 0, hooks: [], had: false, ended: nil)
+            if w.stop != r.updated {
+                let hooks = children(of: pid).filter { abs($0.started - r.updated) <= StopHooks.together }
+                w = Watch(stop: r.updated, hooks: hooks, had: !hooks.isEmpty, ended: nil)
+            }
+            // The start time tells a hook from a later process that got the same ID.
+            w.hooks = w.hooks.filter { procInfo($0.pid)?.started == $0.started }
+            if w.hooks.isEmpty, w.had, w.ended == nil { w.ended = now }
+            watches[r.session_id] = w
+            var held = false
+            if !w.hooks.isEmpty {
+                held = now - w.stop < StopHooks.limit
+            } else if let ended = w.ended {
+                held = ended - w.stop >= StopHooks.slow && now - ended < StopHooks.grace
+            }
+            guard held else { return r }
+            var working = r
+            working.state = .working
+            return working
+        }
+        watches = watches.filter { seen.contains($0.key) }
+        return out
+    }
 }
 
 // MARK: - hook

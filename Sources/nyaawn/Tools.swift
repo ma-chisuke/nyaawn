@@ -191,6 +191,34 @@ func makeFilm(_ path: String) {
     writePNG(ctx, path)
 }
 
+// Prints a line whenever the state of a session changes: the state in its record, and the state that its cat shows.
+// The two differ while Stop hooks still run. It reads the records as the app does, and ends with Ctrl-C.
+func runWatch() -> Never {
+    setvbuf(stdout, nil, _IOLBF, 0)
+    let stopHooks = StopHooks()
+    var last: [String: String] = [:]
+    let clock = DateFormatter()
+    clock.dateFormat = "HH:mm:ss.S"
+    while true {
+        let records = loadSessions(cleanup: false)
+        let shown = stopHooks.settle(records)
+        var seen: Set<String> = []
+        for (r, s) in zip(records, shown) {
+            seen.insert(r.session_id)
+            let line = "record \(r.state.rawValue) (\(r.event)), cat \(s.state.rawValue)"
+            guard last[r.session_id] != line else { continue }
+            last[r.session_id] = line
+            let name = URL(fileURLWithPath: r.cwd).lastPathComponent
+            print("\(clock.string(from: Date())) \(r.session_id.prefix(8)) \(name): \(line)")
+        }
+        for id in last.keys where !seen.contains(id) {
+            last[id] = nil
+            print("\(clock.string(from: Date())) \(id.prefix(8)): gone")
+        }
+        usleep(200_000)
+    }
+}
+
 // Writes records of made-up sessions, so a running app shows cats.
 func runDemo() -> Never {
     let pid = getpid()

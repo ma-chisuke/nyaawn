@@ -13,6 +13,7 @@ nyaawn は、Claude Code のセッションごとに、画面の下にドット�
 | `swift build -c release` | `.build/release/nyaawn` をビルドする。初回は約3分、2回目からは数秒かかる。 |
 | `.build/release/nyaawn install` | ビルドを `~/Library/Application Support/nyaawn/bin/nyaawn` に写して起動し、ログインのたびに起動するようにする。`uninstall` で元に戻す。 |
 | `.build/release/nyaawn` | 入れずに、ビルドからアプリを起動する。Dock にアイコンは出ない。Ctrl-C で止める。入れたアプリが動いているあいだは、すぐに終了する。 |
+| `.build/release/nyaawn watch` | セッションごとに、記録の状態と猫が表示する状態を、変わるたびに表示する。Ctrl-C で止める。 |
 | `.build/release/nyaawn demo` | 作り物のセッションで、約70秒、猫を出す。先にアプリを起動しておく。 |
 | `.build/release/nyaawn focus <session_id>` | 猫のクリックと同じように、セッションのターミナルへ移る。`--here` を付けると、このプロセスで行い、手順を1つずつ表示する。 |
 | `.build/release/nyaawn sheet out/sheet.png` | すべての毛色・部品・姿勢を1枚の画像に描く。 |
@@ -95,4 +96,4 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - コミットの作成者は ma-chisuke で、メールアドレスは GitHub の noreply のものにする。このクローンのローカルの Git の設定で、どちらも設定してある。
 - push は、ユーザーの了承を得てからにする。
 
-<!-- i18n-source: AGENTS.md sha256:d83aa0a08fbca19cd9e91d83b6d8628fe9967fafea01ff3eac296c0eaa38fb8b -->
+<!-- i18n-source: AGENTS.md sha256:46a9cc7c0bcf10a4f5921c59286eb56bbdb552bedd4c277d26cde7f80dc696e3 -->

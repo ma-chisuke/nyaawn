@@ -10,6 +10,7 @@ usage: nyaawn [command]
   hooks             print the hooks settings to add to ~/.claude/settings.json
   focus <session> [--here]
                     bring the terminal of a session to the front, as a click on its cat does
+  watch             print each session's state as it changes: in its record, and as its cat shows it
   demo              show cats with fake sessions for about a minute (start the app first)
   sheet <out.png>   draw all coats and poses into an image
   snapshot <out.png> draw how the strip at the bottom of the screen looks
@@ -23,6 +24,7 @@ case "hook": runHook()
 case "install": runInstall()
 case "uninstall": runUninstall()
 case "hooks": printHooks()
+case "watch": runWatch()
 case "demo": runDemo()
 case "focus":
     guard args.count > 2 else { print(usage); exit(1) }

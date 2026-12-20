@@ -60,6 +60,16 @@ The `flash` field of the record holds the time of the failure, so the app can te
 A sleeping cat therefore means that nothing has happened in its session for a while.
 The pointer over a cat shows the name of its repository in full. The app reads the position of the pointer on each frame.
 
+`Stop` does not say that the turn has ended.
+Claude Code starts all the Stop hooks of a session at once, and the hook of nyaawn is only one of them.
+Another one, such as a hook that runs the checks of a project, can take minutes, and can then tell Claude to go on. No event reports that: the next one is Claude's next tool call, or its next `Stop`.
+So the app, not the hook, decides when a cat shows done.
+After `Stop`, it looks for the other processes that the Claude Code process started within half a second of the hook, and shows working while they run.
+When they ran for 3 seconds or more, the app takes them for checks, and waits 10 more seconds for Claude to go on. Hooks that end sooner, such as one that plays a sound, add no wait.
+The `idle_prompt` notification ends the wait at once, because it says that Claude waits for input.
+A hook that runs for more than 10 minutes no longer holds the cat.
+`nyaawn watch` prints both states of each session as they change: the one in the record, and the one that the cat shows.
+
 The hook events and their fields were checked against the [hooks reference](https://code.claude.com/docs/en/hooks) on 2026-12-19.
 On macOS, Claude Code runs a hook command with `sh -c`.
 
@@ -106,6 +116,7 @@ The app writes the steps of the last click to `~/Library/Application Support/nya
 - Which agents to support: Claude Code only, or Codex and others too.
 - How to ship the app: a Homebrew formula that builds it, an app bundle, or both. A bundle will matter when the app needs a permission that macOS gives to a bundle. To select a tab, a click needs the permission to control the terminal app. That worked without a bundle on the owner's Mac, but nobody has recorded how the prompt names a program that has no bundle.
 - How to install the hooks. Today `nyaawn hooks` only prints them, and `nyaawn install` leaves the settings file alone. A command that writes them must keep the order of the keys in the file, which `JSONSerialization` does not: people keep this file under version control.
+- What to show for a session that has stopped but waits for its own background work. The input of `Stop` lists the tasks that still run in the background (`background_tasks`) and the scheduled prompts (`session_crons`). Today such a session shows done, although it will go on by itself. A shell that runs for hours, such as a development server, must not keep a cat at working for ever.
 - Whether to register `SubagentStart` and `Elicitation`. The hook maps both to a state, but `nyaawn hooks` does not print them, so they never arrive.
 
 ## Verified in real sessions
@@ -140,6 +151,20 @@ Apart from the three real sessions, the sessions were made up: a small program r
 - **tmux in Terminal, with a server that was started inside herdr in iTerm2.** A request selected a pane in another tmux window, and brought Terminal to the front, not iTerm2. For a pane in a tmux session that no client showed, the client switched to that session. With no client at all, iTerm2 came to the front, as the app that had started the server, and nothing more happened.
 - **Time.** A request takes about 0.3 seconds. The first request to iTerm2 took 6 seconds, and the first to Terminal took 13. During those, macOS showed its permission prompt, and the owner allowed it. Nobody wrote down what the prompt said.
 - **The environment of Apple's own programs cannot be read.** A stand-in session in `/usr/bin/perl` showed no variables, so the click could not find its multiplexer. Claude Code's environment can be read.
+
+### Stop hooks of a project
+
+The owner saw a cat under a check mark while its session still ran the checks of its project, in a Stop hook that takes 80 seconds and tells Claude to go on when a check fails.
+These were checked on 2026-12-20 with scratch sessions that had a second Stop hook, with a hook that logged every event, and with `nyaawn watch`.
+
+- **Stop hooks run at the same time, as children of the Claude Code process.** The record said done at once, while the second hook ran for 6 more seconds.
+- **No event arrives when a Stop hook tells Claude to go on.** The next events were `MessageDisplay` and `Stop`, when Claude had answered again. `UserPromptSubmit` did not arrive.
+- **A slow hook that sends Claude back.** With a hook that took 6 seconds and returned `"decision": "block"` once, the cat showed working from the prompt on, through both runs of the hook. It showed done 23 seconds after the first `Stop`, which was 10 seconds after the second run of the hook had ended.
+- **A short hook.** With a hook that took 1 second, the cat showed done 1 second after `Stop`.
+- **`idle_prompt` arrived 10 seconds after the last Stop hook had ended,** in three runs out of three.
+
+Not covered: a hook that sends Claude back, when Claude then thinks for more than 10 seconds before its next tool call. The cat should show done for that time, and then working again.
+A Stop hook that runs in the background for minutes should hold the cat at working until it ends, or for 10 minutes.
 
 ## Not yet verified
 

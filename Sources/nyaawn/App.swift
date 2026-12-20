@@ -40,6 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var window: NSPanel!
     var view: StageView!
     var timer: Timer?
+    let stopHooks = StopHooks()
     var frames = 0
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -82,7 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         view.needsDisplay = true
     }
 
-    func poll() { stage.sync(loadSessions(cleanup: true)) }
+    func poll() { stage.sync(stopHooks.settle(loadSessions(cleanup: true))) }
 }
 
 var lockFD: Int32 = -1

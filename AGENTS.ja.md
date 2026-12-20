@@ -12,6 +12,7 @@ nyaawn は、Claude Code のセッションごとに、画面の下にドット�
 | コマンド | 使いどころ |
 |---|---|
 | `swift build -c release` | `.build/release/nyaawn` をビルドする。初回は約3分、2回目からは数秒かかる。 |
+| `swift test` | テストを実行する。Swift 6 のツールチェーンが必要で、Xcode は要らない。 |
 | `.build/release/nyaawn install` | ビルドを `~/Library/Application Support/nyaawn/bin/nyaawn` に写して起動し、ログインのたびに起動するようにする。`uninstall` で元に戻す。どちらも、ターミナルから実行したときは、設定ファイルの hook を変える前に尋ねる。ターミナルがないときは、`--hooks` を付けないかぎり、設定ファイルに触らない。 |
 | `.build/release/nyaawn` | 入れずに、ビルドからアプリを起動する。Dock にアイコンは出ない。Ctrl-C で止める。入れたアプリが動いているあいだは、すぐに終了する。 |
 | `.build/release/nyaawn watch` | セッションごとに、記録の状態と猫が表示する状態を、変わるたびに表示する。Ctrl-C で止める。 |
@@ -23,7 +24,9 @@ nyaawn は、Claude Code のセッションごとに、画面の下にドット�
 | `.build/release/nyaawn hooks` | Claude Code とつなぐための hook を表示する。`hooks add <file>` は設定ファイルに hook を書き込み、`hooks remove <file>` は外す。ファイルを指定しないと、どちらも `~/.claude/settings.json` を変える。 |
 | `scripts/i18n.sh` | 日本語の対訳が、英語の原文に追いついているかを確かめる。 |
 
-テストはまだない。
+テストは、画面が要らないコードを確かめる。ディレクトリが受け取る猫、hook の出来事から状態への対応、hook が書く記録、ほかの Stop hook を待つ処理、設定ファイルの変更がその対象である。
+コードを変えたら、コミットの前にテストを実行する。テストで確かめられる変更には、テストを足す。
+絵、動き、ウィンドウ、猫のクリックは、テストの対象ではない。これらは、下のルールに従って確かめる。
 hook を手で試すときは、出来事を hook に流し込み、記録を読む。
 
 ```sh
@@ -44,6 +47,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `Sources/nyaawn/Settings.swift` | `hooks add` と `hooks remove`。Claude Code の設定ファイルを、テキストのまま変える。 |
 | `Sources/nyaawn/Install.swift` | `install` と `uninstall`。入れた写しとログイン項目を扱う。 |
 | `Sources/nyaawn/Tools.swift` | `sheet`・`snapshot`・`film`・`demo`。 |
+| `Tests/nyaawnTests/` | テスト。 |
 | `docs/` | 設計のメモと、README に載せる画像。 |
 | `scripts/` | このリポジトリのチェック。 |
 | `out/` | 作業中に描いた画像。Git は無視する。 |
@@ -51,7 +55,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 ## 決まり
 
 - **ユーザーより先に、自分で絵を見る。** 絵を変えたら `sheet` と `snapshot` を描き、画像を自分で見る。画面に出す大きさ（1ドット＝3pt）でも見る。動きを変えたら `film` も描く。そのあとで `open out/sheet.png` でユーザーに開く。
-- **ディレクトリごとの猫を変えない。** `lookFor` は、作業ディレクトリのハッシュから毛色と部品を選ぶ。`allCoats` や選ぶ順番を変えると、すべての利用者の猫が別の猫になる。そうなる変更をしたときは、リリースノートに書く。
+- **ディレクトリごとの猫を変えない。** `lookFor` は、作業ディレクトリのハッシュから毛色と部品を選ぶ。`allCoats` や選ぶ順番を変えると、すべての利用者の猫が別の猫になる。そうなる変更をしたときは、リリースノートに書く。ディレクトリの猫が変わると、`LooksTests.swift` のテストが失敗する。テストが期待する値は、リリースノートへの記載と同時にだけ変える。
 - **1つの環境ではなく、どの環境でも動くように作る。** セッションを動かすターミナル・マルチプレクサ・エディタは、人によって違う。まず、そのどれでも動く部分を作る。特定の環境だけに要るものは、ほかの環境ではなくても済む小さな部品として足す。どの環境で試し、どの環境で試していないかを書く。
 - **セッションを遅くしない。** Claude Code は、ツールを呼ぶたびに hook を実行する。hook は標準入力を読んでファイルを1つ書くだけにとどめ、`"async": true` で登録し、何も出力しない。いまは1回あたり約7ms かかる。
 - **確かめたビルドだけを入れる。** すべてのセッションの hook と、画面に出ているアプリは、ビルドではなく入れた写しを実行する。`install` はこの両方を一度に置き換え、猫は歩いて入り直す。
@@ -101,4 +105,4 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - コミットの作成者は ma-chisuke で、メールアドレスは GitHub の noreply のものにする。このクローンのローカルの Git の設定で、どちらも設定してある。
 - push は、ユーザーの了承を得てからにする。
 
-<!-- i18n-source: AGENTS.md sha256:4c4d992003dd2088420cb4f59fe6d373ad9b0c41574249770b804881fce23396 -->
+<!-- i18n-source: AGENTS.md sha256:46ecddd443e673c59856cfeb796d323bbc685ae13f5a93b4a423b4fdb44eae4e -->

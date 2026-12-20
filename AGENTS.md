@@ -12,6 +12,7 @@ Read it before you start.
 | Command | Use |
 |---|---|
 | `swift build -c release` | Build `.build/release/nyaawn`. The first build takes about 3 minutes, later ones a few seconds. |
+| `swift test` | Run the tests. They need the Swift 6 toolchain, and no Xcode. |
 | `.build/release/nyaawn install` | Copy the build to `~/Library/Application Support/nyaawn/bin/nyaawn`, start it, and start it at each login. `uninstall` undoes it. On a terminal, both ask before they change the hooks in the settings file. Without a terminal, they leave the file alone, unless you pass `--hooks`. |
 | `.build/release/nyaawn` | Start the app from the build, without installing it. It has no Dock icon. Stop it with Ctrl-C. It exits at once while the installed app runs. |
 | `.build/release/nyaawn watch` | Print each session's state as it changes: the one in its record, and the one that its cat shows. Stop it with Ctrl-C. |
@@ -23,7 +24,9 @@ Read it before you start.
 | `.build/release/nyaawn hooks` | Print the hooks that connect Claude Code. `hooks add <file>` writes them into a settings file, and `hooks remove <file>` takes them out. Without a file, both change `~/.claude/settings.json`. |
 | `scripts/i18n.sh` | Check that each Japanese translation is up to date with its English file. |
 
-There are no tests yet.
+The tests cover the code that needs no screen: the cat that a directory gets, the mapping from hook events to states, the record that the hook writes, the wait for other Stop hooks, and the changes to a settings file.
+Run them before you commit a change to the code, and add a test with a change that a test can cover.
+They do not cover the art, the motion, the window, or a click on a cat. Check those as the rules below say.
 To try the hook by hand, pipe an event into it and read the record:
 
 ```sh
@@ -44,6 +47,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `Sources/nyaawn/Settings.swift` | `hooks add` and `hooks remove`: changes to the settings file of Claude Code, as text. |
 | `Sources/nyaawn/Install.swift` | `install` and `uninstall`: the installed copy and the login item. |
 | `Sources/nyaawn/Tools.swift` | `sheet`, `snapshot`, `film`, and `demo`. |
+| `Tests/nyaawnTests/` | The tests. |
 | `docs/` | The design notes, and the images in the READMEs. |
 | `scripts/` | Checks of this repository. |
 | `out/` | Images that you draw while you work. Git ignores it. |
@@ -51,7 +55,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 ## Rules
 
 - **Look at the art before the user does.** After any change to the art, draw `sheet` and `snapshot`, and look at the images yourself, at actual size (1 pixel = 3 pt) too. After a change to the motion, draw `film` as well. Then open them for the user with `open out/sheet.png`.
-- **Keep each directory's cat.** `lookFor` picks the coat and the parts from a hash of the working directory. A change to `allCoats` or to the order of the picks gives every user different cats. When a change does that, say so in the release notes.
+- **Keep each directory's cat.** `lookFor` picks the coat and the parts from a hash of the working directory. A change to `allCoats` or to the order of the picks gives every user different cats. When a change does that, say so in the release notes. The tests in `LooksTests.swift` fail when the cat of a directory changes. Change what they expect only together with that note.
 - **Build for every setup, not for one.** People run sessions in many terminals, multiplexers, and editors. Make the part that works in all of them first, and add what one of them needs as a small piece that the others can do without. Say which setups you tested, and which you did not.
 - **Never slow down a session.** Claude Code runs the hook on every tool call. Keep the hook to reading stdin and writing one file, register it with `"async": true`, and never print anything from it. Today it takes about 7 ms.
 - **Install only a build that you have checked.** The hooks of every session and the app on screen run the installed copy, not the build. `install` replaces both at once, and the cats walk in again.

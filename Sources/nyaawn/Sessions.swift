@@ -244,6 +244,26 @@ func nextState(event: String, input: [String: Any], previous: SessionState?) -> 
     }
 }
 
+// The record of a session after an event, or nil when the event changes nothing.
+// `pid` finds the Claude Code process. It is asked only when there is a record to write.
+func nextRecord(input: [String: Any], previous: SessionRecord?, now: Double, pid: () -> Int32?) -> SessionRecord? {
+    guard let sid = input["session_id"] as? String, let event = input["hook_event_name"] as? String else { return nil }
+    // Async hooks can finish out of order, so never overwrite a newer record.
+    if let p = previous, p.updated > now { return nil }
+    guard let state = nextState(event: event, input: input, previous: previous?.state) ?? previous?.state else { return nil }
+    let failed = event == "PostToolUseFailure" || event == "StopFailure"
+    return SessionRecord(
+        session_id: sid,
+        cwd: input["cwd"] as? String ?? previous?.cwd ?? "",
+        state: state,
+        event: event,
+        updated: now,
+        started: previous?.started ?? now,
+        pid: pid() ?? previous?.pid,
+        flash: failed ? now : previous?.flash
+    )
+}
+
 // Run by a Claude Code hook. Reads the hook's JSON from stdin, writes the record, and prints nothing.
 func runHook() -> Never {
     let now = Date().timeIntervalSince1970
@@ -255,23 +275,8 @@ func runHook() -> Never {
 
     if event == "SessionEnd" { removeRecord(sid); exit(0) }
 
-    let url = Paths.sessions.appendingPathComponent(fileName(for: sid))
-    let prev = readRecord(url)
-    // Async hooks can finish out of order, so never overwrite a newer record.
-    if let p = prev, p.updated > now { exit(0) }
-    guard let state = nextState(event: event, input: input, previous: prev?.state) ?? prev?.state else { exit(0) }
-    let failed = event == "PostToolUseFailure" || event == "StopFailure"
-    let record = SessionRecord(
-        session_id: sid,
-        cwd: input["cwd"] as? String ?? prev?.cwd ?? "",
-        state: state,
-        event: event,
-        updated: now,
-        started: prev?.started ?? now,
-        pid: ownerPID() ?? prev?.pid,
-        flash: failed ? now : prev?.flash
-    )
-    writeRecord(record)
+    let prev = readRecord(Paths.sessions.appendingPathComponent(fileName(for: sid)))
+    if let record = nextRecord(input: input, previous: prev, now: now, pid: ownerPID) { writeRecord(record) }
     exit(0)
 }
 

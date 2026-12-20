@@ -55,9 +55,9 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - **Never slow down a session.** Claude Code runs the hook on every tool call. Keep the hook to reading stdin and writing one file, register it with `"async": true`, and never print anything from it. Today it takes about 7 ms.
 - **Install only a build that you have checked.** The hooks of every session and the app on screen run the installed copy, not the build. `install` replaces both at once, and the cats walk in again.
 - **Ask before you change `~/.claude/settings.json`.** It holds the user's settings for every session, not only for this repository.
-- **Keep open work in the issues on GitHub.** A task, a known fault, an open question, or something that is not yet verified is an issue, not an entry in a list in a document. Write issues in English. When an issue ends in a decision or in a test, record the result in `docs/design.md`, and close the issue.
+- **Keep open work in the issues on GitHub.** A task, a known fault, an open question, or something that is not yet verified is an issue, not an entry in a list in a document. Write issues in English. Record what you find, try, or decide for an issue in a comment on that issue, not in `docs/design.md`, and close the issue when it is settled. `docs/design.md` changes when the way the app works changes.
 - Do not draw or name the cats after an existing work or character, such as Nyan Cat.
-- This repository will be public. Keep personal information out of it: real names, email addresses other than GitHub's noreply addresses, and paths or files from your own machine.
+- This repository will be public, and so will its issues and their comments. Keep out of all of them what must not be public: real names, email addresses other than GitHub's noreply addresses, paths or files from your own machine, and the names or contents of other projects on it.
 
 ## Language
 

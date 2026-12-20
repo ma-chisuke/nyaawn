@@ -161,7 +161,7 @@ One case is not covered, and [issue 11](https://github.com/ma-chisuke/nyaawn/iss
 ## Open work
 
 Open questions, things that are not yet verified, known faults, and the next steps are [issues on GitHub](https://github.com/ma-chisuke/nyaawn/issues), not lists on this page.
-When an issue ends in a decision, the decision goes under "Decisions". When it ends in a test, the result goes under "Verified in real sessions".
+What is found, tried, or decided for an issue goes into a comment on that issue. This page changes when the way the app works changes.
 
 Real sessions are connected, and the app is installed on the owner's Mac (2026-12-20).
 The owner's `~/.claude/settings.json` has the hooks, and they run the installed copy.

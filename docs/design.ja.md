@@ -161,9 +161,9 @@ macOS では、Claude Code は hook のコマンドを `sh -c` で実行する�
 ## 残っている作業
 
 決めていないこと、まだ確かめていないこと、わかっている不具合、次にやることは、このページに並べず、[GitHub の issue](https://github.com/ma-chisuke/nyaawn/issues) にする。
-issue が何かを決めて終わったときは、その決定を「決まったこと」に書く。試験で終わったときは、結果を「本物のセッションで確かめたこと」に書く。
+issue について調べたこと、試したこと、決めたことは、その issue のコメントに書く。このページを変えるのは、アプリの仕組みが変わったときである。
 
 本物のセッションにはつないであり、アプリは持ち主の Mac に入れてある（2026-12-20）。
 持ち主の `~/.claude/settings.json` に hook が入っていて、hook は入れた写しを実行する。
 
-<!-- i18n-source: design.md sha256:d96043aac41fcf211ae431443506ce369018a1adb20ed666d107a9232206017f -->
+<!-- i18n-source: design.md sha256:45991415c1c843155668c6c271ecdcd9027c12c44c5e5a82f840c0242a51dce0 -->

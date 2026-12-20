@@ -73,6 +73,8 @@ func makeSheet(_ path: String) {
         ("Sleep 1", .sleep(0)), ("Sleep 2", .sleep(1)), ("Stretch", .stretch),
         ("Groom 1", .groom(0)), ("Groom 2", .groom(1)), ("Bristle", .bristle),
         ("Type 1", .typing(0)), ("Type 2", .typing(1)), ("Type 3", .typing(2)),
+        ("Hairball 1", .hairball(0)), ("Hairball 2", .hairball(1)), ("Hairball 3", .hairball(2)), ("Hairball 4", .hairball(3)),
+        ("Hairball 5", .hairball(4)),
     ]
     let poseCell: CGFloat = 124, poseGap: CGFloat = 8, poseRowH: CGFloat = 108
     let poseLooks = [sampleLooks[0], sampleLooks[3], sampleLooks[2], sampleLooks[15]]
@@ -153,10 +155,11 @@ func makeSnapshot(_ path: String) {
 
 // Draws the motion of one cat frame by frame (0.1 s apart), as its session goes through every state.
 func makeFilm(_ path: String) {
-    // The state, whether a tool has just failed, and how many rows of frames to draw.
-    let steps: [(String, SessionState, Bool, Int)] = [
-        ("idle", .idle, false, 1), ("working", .working, false, 4), ("waiting", .waiting, false, 1),
-        ("working, after a failure", .working, true, 1), ("done", .done, false, 1),
+    // The state, what has just happened (f: a tool failed, c: the context was compacted), and how many rows of frames to draw.
+    let steps: [(String, SessionState, Character, Int)] = [
+        ("idle", .idle, "-", 1), ("working", .working, "-", 4), ("waiting", .waiting, "-", 1),
+        ("working, after a failure", .working, "f", 1), ("working, after a compaction", .working, "c", 2),
+        ("done", .done, "-", 1), ("done, after a compaction", .done, "c", 2),
     ]
     let perRow = 30, cellW: CGFloat = 130, labelH: CGFloat = 18
     let rowH = Stage.height + labelH
@@ -165,16 +168,18 @@ func makeFilm(_ path: String) {
     ctx.setFillColor(col(0x9DB4CC)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
     let stage = Stage(width: Double(cellW))
     let now = Date().timeIntervalSince1970
-    func record(_ s: SessionState, flash: Double?) -> SessionRecord {
-        SessionRecord(session_id: "film", cwd: "/Users/me/src/web-app", state: s, event: "", updated: now, started: now, pid: nil, flash: flash)
+    var flash: Double?, compacted: Double?
+    func record(_ s: SessionState) -> SessionRecord {
+        SessionRecord(session_id: "film", cwd: "/Users/me/src/web-app", state: s, event: "", updated: now, started: now, pid: nil,
+                      flash: flash, compacted: compacted)
     }
-    stage.sync([record(.idle, flash: nil)])
+    stage.sync([record(.idle)])
     for _ in 0..<40 { stage.tick() }
-    var flash: Double?
     var row = 0
-    for (i, (name, state, fails, rows)) in steps.enumerated() {
-        if fails { flash = now + Double(i) }
-        stage.sync([record(state, flash: flash)])
+    for (i, (name, state, happened, rows)) in steps.enumerated() {
+        if happened == "f" { flash = now + Double(i) }
+        if happened == "c" { compacted = now + Double(i) }
+        stage.sync([record(state)])
         drawText(ctx, name, x: 6, y: rowH * CGFloat(row) + 13, size: 11, color: 0x33404D, bold: true)
         for _ in 0..<rows {
             for c in 0..<perRow {
@@ -224,11 +229,11 @@ func runDemo() -> Never {
     let pid = getpid()
     let start = Date().timeIntervalSince1970
     var started: [String: Double] = [:]
-    func set(_ id: String, _ dir: String, _ s: SessionState, flash: Bool = false) {
+    func set(_ id: String, _ dir: String, _ s: SessionState, flash: Bool = false, compacted: Bool = false) {
         let now = Date().timeIntervalSince1970
         if started[id] == nil { started[id] = now }
         writeRecord(SessionRecord(session_id: "demo-\(id)", cwd: "/demo/\(dir)", state: s, event: "demo", updated: now,
-                                  started: started[id]!, pid: pid, flash: flash ? now : nil))
+                                  started: started[id]!, pid: pid, flash: flash ? now : nil, compacted: compacted ? now : nil))
     }
     let script: [(Double, () -> Void)] = [
         (0, { set("a", "web-app", .idle) }),
@@ -242,6 +247,7 @@ func runDemo() -> Never {
         (25, { set("d", "infra", .working) }),
         (28, { set("a", "web-app", .done) }),
         (31, { set("c", "docs", .waiting) }),
+        (33, { set("d", "infra", .working, compacted: true) }),
         (36, { set("c", "docs", .working) }),
         (40, { set("c", "docs", .done) }),
         (46, { removeRecord("demo-b") }),

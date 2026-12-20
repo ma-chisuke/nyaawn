@@ -26,7 +26,7 @@ Read it before you start.
 | `scripts/i18n.sh` | Check that each Japanese translation is up to date with its English file. |
 | `scripts/release.sh` | Build the files of a release into `out/release`: the executable for Apple silicon and Intel, its hash, and the Homebrew formula. It uploads nothing. |
 
-The tests cover the code that needs no screen: the cat that a directory gets, the mapping from hook events to states, the record that the hook writes, the wait for other Stop hooks, and the changes to a settings file.
+The tests cover the code that needs no screen: the cat that a directory gets, the mapping from hook events to states, the record that the hook writes, the wait for other Stop hooks, the changes to a settings file, and which poses a cat goes through after a compaction.
 Run them before you commit a change to the code, and add a test with a change that a test can cover.
 They do not cover the art, the motion, the window, or a click on a cat. Check those as the rules below say.
 To try the hook by hand, pipe an event into it and read the record:
@@ -87,6 +87,8 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | film (`film`) | コマ送りの絵 |
 | laptop | ノートパソコン |
 | bubble, check mark | 吹き出し、チェックの印 |
+| hairball | 毛玉 |
+| compaction, to compact the context | コンパクション、コンテキストをコンパクションする |
 | strip (at the bottom of the screen) | 帯 |
 | hook, hook event | hook、hook の出来事 |
 | record (of a session) | 記録 |

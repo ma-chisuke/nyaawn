@@ -111,6 +111,26 @@ let earlier = SessionRecord(session_id: "s1", cwd: "/work/site", state: .working
     #expect(next.flash == 200)
 }
 
+@Test func aCompactionMarksItsTimeAndKeepsTheState() throws {
+    // Claude Code sends SessionStart with the source "compact" after a compaction, in the middle of a session.
+    let compacted = try #require(nextRecord(input: event("SessionStart", ["source": "compact"]), previous: earlier, now: 200) { 7 })
+    #expect(compacted.compacted == 200 && compacted.state == .working && compacted.flash == nil)
+    let next = try #require(nextRecord(input: event("PostToolUse"), previous: compacted, now: 210) { 7 })
+    #expect(next.compacted == 200)
+    // A start of another kind is no compaction.
+    for source in ["startup", "resume", "clear"] {
+        let r = try #require(nextRecord(input: event("SessionStart", ["source": source]), previous: earlier, now: 200) { 7 })
+        #expect(r.compacted == nil)
+    }
+}
+
+@Test func aRecordOfAnOlderVersionStillReads() throws {
+    // Records from before the hairball have no `compacted`.
+    let old = #"{"session_id":"s1","cwd":"/work/site","state":"done","event":"Stop","updated":100,"started":50,"pid":7}"#
+    let r = try JSONDecoder().decode(SessionRecord.self, from: Data(old.utf8))
+    #expect(r.state == .done && r.compacted == nil && r.flash == nil)
+}
+
 @Test func aSessionIDBecomesASafeFileName() {
     #expect(fileName(for: "0f3c-ab_12") == "0f3c-ab_12.json")
     for id in ["../../etc/passwd", "a/b", "", "セッション", "a b"] {

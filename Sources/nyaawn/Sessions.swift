@@ -14,6 +14,8 @@ struct SessionRecord: Codable {
     var pid: Int32?
     // A one-off reaction, such as bristling after a failure. The time tells a new one from one already shown.
     var flash: Double?
+    // When the session last compacted its context. The cat coughs up a hairball once for each time.
+    var compacted: Double? = nil
 }
 
 enum Paths {
@@ -271,6 +273,8 @@ func nextRecord(input: [String: Any], previous: SessionRecord?, now: Double, pid
     if let p = previous, p.updated > now { return nil }
     guard let state = nextState(event: event, input: input, previous: previous?.state) ?? previous?.state else { return nil }
     let failed = event == "PostToolUseFailure" || event == "StopFailure"
+    // After a compaction, typed or automatic, Claude Code sends SessionStart with this source.
+    let compacted = event == "SessionStart" && (input["source"] as? String) == "compact"
     return SessionRecord(
         session_id: sid,
         cwd: input["cwd"] as? String ?? previous?.cwd ?? "",
@@ -279,7 +283,8 @@ func nextRecord(input: [String: Any], previous: SessionRecord?, now: Double, pid
         updated: now,
         started: previous?.started ?? now,
         pid: pid() ?? previous?.pid,
-        flash: failed ? now : previous?.flash
+        flash: failed ? now : previous?.flash,
+        compacted: compacted ? now : previous?.compacted
     )
 }
 

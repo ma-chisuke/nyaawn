@@ -26,7 +26,7 @@ nyaawn は、Claude Code のセッションごとに、画面の下にドット�
 | `scripts/i18n.sh` | 日本語の対訳が、英語の原文に追いついているかを確かめる。 |
 | `scripts/release.sh` | リリースに置くファイルを `out/release` に作る。Apple シリコンと Intel の両方で動く実行ファイル、そのハッシュ、Homebrew の formula である。アップロードはしない。 |
 
-テストは、画面が要らないコードを確かめる。ディレクトリが受け取る猫、hook の出来事から状態への対応、hook が書く記録、ほかの Stop hook を待つ処理、設定ファイルの変更がその対象である。
+テストは、画面が要らないコードを確かめる。ディレクトリが受け取る猫、hook の出来事から状態への対応、hook が書く記録、ほかの Stop hook を待つ処理、設定ファイルの変更、コンパクションのあとに猫がとる姿勢の順番がその対象である。
 コードを変えたら、コミットの前にテストを実行する。テストで確かめられる変更には、テストを足す。
 絵、動き、ウィンドウ、猫のクリックは、テストの対象ではない。これらは、下のルールに従って確かめる。
 hook を手で試すときは、出来事を hook に流し込み、記録を読む。
@@ -87,6 +87,8 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | film (`film`) | コマ送りの絵 |
 | laptop | ノートパソコン |
 | bubble, check mark | 吹き出し、チェックの印 |
+| hairball | 毛玉 |
+| compaction, to compact the context | コンパクション、コンテキストをコンパクションする |
 | strip (at the bottom of the screen) | 帯 |
 | hook, hook event | hook、hook の出来事 |
 | record (of a session) | 記録 |
@@ -125,4 +127,4 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - そのあと、リリースの `nyaawn.rb` を、tap（`ma-chisuke/homebrew-nyaawn`）の `Formula/nyaawn.rb` に写す。
 - formula と `scripts/install.sh` がダウンロードできるのは、公開リポジトリの、公開したリリースだけである。その前に試すには、`scripts/release.sh` が作ったファイルを渡す。スクリプトには、`NYAAWN_RELEASE_URL` に `out/release` の `file://` の URL を設定する。formula は、`url` をそのような URL にして、`brew tap-new` で作った tap に置き、試したあとで tap を消す。
 
-<!-- i18n-source: AGENTS.md sha256:465dc2394a4d8dffbf7559bd8cb0d29feee04305ab27f8cc79ba650aed039b50 -->
+<!-- i18n-source: AGENTS.md sha256:e03217780c44db507536fa82da7584bb14677da4a914880e869df68ebebc633e -->

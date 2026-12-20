@@ -21,6 +21,7 @@ final class Cat {
     var x: Double
     var state: SessionState
     var flash: Double?
+    var compacted: Double?
     var pid: Int32?
     var entering = true
     var leaving = false
@@ -82,6 +83,10 @@ final class Stage {
                     cat.flash = f
                     if !cat.entering { cat.sleeping = false; cat.actions = [.hold(.bristle, 12), .hold(.sit, 4)] }
                 }
+                if let c = s.compacted, c != cat.compacted {
+                    cat.compacted = c
+                    if !cat.entering { cat.sleeping = false; cat.actions = hairball() }
+                }
             } else {
                 let used = Set(cats.values.filter { !$0.leaving }.map { $0.slot })
                 var slot = 0
@@ -92,6 +97,8 @@ final class Stage {
                 // A session that finished long before the cat came in does not announce it again.
                 cat.since = max(0, Int((Date().timeIntervalSince1970 - s.updated) * 10))
                 cat.pid = s.pid
+                // A compaction from before the cat came in gets no hairball.
+                cat.compacted = s.compacted
                 cats[s.session_id] = cat
             }
         }
@@ -107,7 +114,9 @@ final class Stage {
         cat.announced = false
         cat.since = 0
         guard !cat.entering else { return }
-        cat.actions = wasSleeping ? [.hold(.blink, 3), .hold(.sit, 4)] : []
+        // A hairball that is on its way comes out first: a turn often ends a moment after a compaction.
+        let coughing = cat.actions.contains { if case .hold(.hairball, _) = $0 { return true } else { return false } }
+        if !coughing { cat.actions = wasSleeping ? [.hold(.blink, 3), .hold(.sit, 4)] : [] }
     }
 
     func tick() {
@@ -154,6 +163,14 @@ final class Stage {
             if scroll { cat.screen += 1 }
             cat.actions.removeFirst()
         }
+    }
+
+    // The cat coughs up a hairball: it heaves three times, the hairball comes out and lands at its side,
+    // and the cat looks at it for a while.
+    private func hairball() -> [Action] {
+        [.hold(.hairball(0), 3), .hold(.hairball(1), 2), .hold(.hairball(0), 2), .hold(.hairball(1), 2), .hold(.hairball(0), 2),
+         .hold(.hairball(1), 1), .hold(.hairball(2), 4), .hold(.hairball(3), 1),
+         .hold(.hairball(4), 12), .hold(.hairball(5), 1), .hold(.hairball(4), 8)]
     }
 
     private func groomBout() -> [Action] {

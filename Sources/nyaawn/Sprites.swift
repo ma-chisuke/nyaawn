@@ -316,7 +316,7 @@ func legCells(x: Int, slant: Int, top: Int, bottom: Int, near: Bool) -> [(Int, I
 
 // MARK: - Poses
 
-enum Pose: Hashable { case sit, blink, meow, walk(Int), sleep(Int), stretch, groom(Int), bristle, typing(Int) }
+enum Pose: Hashable { case sit, blink, meow, walk(Int), sleep(Int), stretch, groom(Int), bristle, typing(Int), hairball(Int) }
 
 // The column of the face's center. Sprites are placed by this column, so the face stays put when the pose changes.
 func headCenter(_ pose: Pose) -> CGFloat {
@@ -326,6 +326,7 @@ func headCenter(_ pose: Pose) -> CGFloat {
     case .sleep: return 15
     case .bristle: return 20
     case .typing: return 12
+    case .hairball: return 13
     }
 }
 
@@ -397,6 +398,12 @@ let bristleBody = [
     "..BBB..........",
     "..BBB..........",
     "..FFF..........",
+]
+
+// The hairball: a small wet lump of the cat's own fur, a little darker than the coat so that it shows next to the cat.
+let hairballRows = [
+    "hjh",
+    "jhh",
 ]
 
 // The laptop that a cat types on while its session works. It stands on the cat's left, with the screen toward the viewer.
@@ -505,6 +512,37 @@ func build(_ look: Look, _ pose: Pose) -> Grid {
         }
         return g
 
+    case .hairball(let f):
+        // The cat coughs up a hairball, after its session has compacted its context.
+        // 0: it gulps. 1: it heaves, with the head down and the mouth open. 2: the hairball comes out, in front of its chest.
+        // 3: the hairball flies off to the left. 4: the cat sits, with the hairball on the ground at its left.
+        // 5: the same, with a blink.
+        var g = blank(22, 18)
+        let ox = 4
+        func at(_ p: [(Int, Int)]) -> [(Int, Int)] { p.map { ($0.0 + ox, $0.1) } }
+        func neck() { neckwear(&g, look, collarCells: at(sitCollar()), bell: at([(8, 12), (9, 12)]), bandana: at(sitBandana())) }
+        stamp(&g, sitBody(raisedPaw: false), x: ox, y: 11)
+        putTail(&g, look, at([(14, 16), (15, 16), (16, 16), (16, 15), (16, 14)]), stripes: [4], bobKeep: 2)
+        let head: [String]
+        switch f {
+        case 0, 5: head = makeHead(look, eyes: .closed)
+        case 1, 3: head = makeHead(look, eyes: .closed, mouth: .meow)
+        case 2: head = makeHead(look, eyes: .closed, mouth: .yawn)
+        default: head = makeHead(look)
+        }
+        // In a heave the head drops by two pixels, onto the chest, and covers the collar.
+        let low = f == 1 || f == 2
+        if low { neck() }
+        stamp(&g, head, x: ox + 1, y: low ? 3 : 1, occluding: true)
+        if !low { neck() }
+        switch f {
+        case 2: stamp(&g, hairballRows, x: ox + 7, y: 13, occluding: true)
+        case 3: stamp(&g, hairballRows, x: 2, y: 12, occluding: true)
+        case 4, 5: stamp(&g, hairballRows, x: 1, y: 15, occluding: true)
+        default: break
+        }
+        return g
+
     case .bristle:
         var g = blank(28, 17)
         stamp(&g, bristleBody, x: 2, y: 2)
@@ -563,6 +601,8 @@ func paint(_ ch: Character, _ look: Look) -> UInt32 {
     case "a": return 0x7BD88F
     case "b": return 0x6FB3F2
     case "c": return 0xF2C96B
+    case "h": return c.darkFur ? mix(c.base, 0xFFFFFF, 0.32) : mix(c.base, c.outline, 0.35)
+    case "j": return c.darkFur ? mix(c.base, 0xFFFFFF, 0.16) : mix(c.base, c.outline, 0.6)
     default: return 0xFF00FF
     }
 }

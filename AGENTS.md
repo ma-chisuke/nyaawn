@@ -54,7 +54,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `Tests/nyaawnTests/` | The tests. |
 | `docs/` | The design notes, and the images in the READMEs. |
 | `scripts/` | Checks of this repository, the build of a release, and `install.sh`, which users run to install without Homebrew. |
-| `.github/workflows/` | The workflow that builds a release. |
+| `.github/workflows/` | The workflow that runs the tests on every pull request, and the one that builds a release. |
 | `out/` | Images that you draw while you work. Git ignores it. |
 
 ## Rules

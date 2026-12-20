@@ -1,0 +1,25 @@
+# Runs the tests and the check of the translations on every pull request, and on main after a merge.
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run the tests
+        run: swift test
+      - name: Check that each translation is up to date
+        run: scripts/i18n.sh

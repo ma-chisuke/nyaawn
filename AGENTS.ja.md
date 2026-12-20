@@ -54,7 +54,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `Tests/nyaawnTests/` | テスト。 |
 | `docs/` | 設計のメモと、README に載せる画像。 |
 | `scripts/` | このリポジトリのチェック、リリースのビルド、`install.sh`。`install.sh` は、ユーザーが Homebrew なしで入れるときに実行する。 |
-| `.github/workflows/` | リリースをビルドするワークフロー。 |
+| `.github/workflows/` | プルリクエストのたびにテストを実行するワークフローと、リリースをビルドするワークフロー。 |
 | `out/` | 作業中に描いた画像。Git は無視する。 |
 
 ## 決まり
@@ -132,4 +132,4 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - そのあと、リリースの `nyaawn.rb` を、tap（`ma-chisuke/homebrew-nyaawn`）の `Formula/nyaawn.rb` に写す。
 - formula と `scripts/install.sh` がダウンロードできるのは、公開リポジトリの、公開したリリースだけである。その前に試すには、`scripts/release.sh` が作ったファイルを渡す。スクリプトには、`NYAAWN_RELEASE_URL` に `out/release` の `file://` の URL を設定する。formula は、`url` をそのような URL にして、`brew tap-new` で作った tap に置き、試したあとで tap を消す。
 
-<!-- i18n-source: AGENTS.md sha256:714026314fb0e7b773212ad75c16eccd461ede21f725e41404274c6ac38e37e1 -->
+<!-- i18n-source: AGENTS.md sha256:3faa6924af7b8a57a194a06ceaf9f6c12da692cd3bbe5adbc250915e700edc4e -->

@@ -22,7 +22,9 @@ Read it before you start.
 | `.build/release/nyaawn snapshot out/snapshot.png` | Draw the strip at the bottom of the screen, with five made-up sessions. |
 | `.build/release/nyaawn film out/film.png` | Draw one cat frame by frame, as its session goes through every state. |
 | `.build/release/nyaawn hooks` | Print the hooks that connect Claude Code. `hooks add <file>` writes them into a settings file, and `hooks remove <file>` takes them out. Without a file, both change `~/.claude/settings.json`. |
+| `.build/release/nyaawn --version` | Print the version. |
 | `scripts/i18n.sh` | Check that each Japanese translation is up to date with its English file. |
+| `scripts/release.sh` | Build the files of a release into `out/release`: the executable for Apple silicon and Intel, its hash, and the Homebrew formula. It uploads nothing. |
 
 The tests cover the code that needs no screen: the cat that a directory gets, the mapping from hook events to states, the record that the hook writes, the wait for other Stop hooks, and the changes to a settings file.
 Run them before you commit a change to the code, and add a test with a change that a test can cover.
@@ -47,9 +49,11 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `Sources/nyaawn/Settings.swift` | `hooks add` and `hooks remove`: changes to the settings file of Claude Code, as text. |
 | `Sources/nyaawn/Install.swift` | `install` and `uninstall`: the installed copy and the login item. |
 | `Sources/nyaawn/Tools.swift` | `sheet`, `snapshot`, `film`, and `demo`. |
+| `Sources/nyaawn/Version.swift` | The version of the build. |
 | `Tests/nyaawnTests/` | The tests. |
 | `docs/` | The design notes, and the images in the READMEs. |
-| `scripts/` | Checks of this repository. |
+| `scripts/` | Checks of this repository, the build of a release, and `install.sh`, which users run to install without Homebrew. |
+| `.github/workflows/` | The workflow that builds a release. |
 | `out/` | Images that you draw while you work. Git ignores it. |
 
 ## Rules
@@ -98,6 +102,12 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | socket | ソケット |
 | subagent, background task | サブエージェント、バックグラウンドのタスク |
 | issue (on GitHub) | issue |
+| release, release notes, draft (of a release) | リリース、リリースノート、下書き |
+| tap, formula (of Homebrew) | tap、formula |
+| ad-hoc signature, notarization | アドホック署名、公証 |
+| quarantine attribute | 検疫の属性 |
+| app bundle | アプリバンドル |
+| workflow (of GitHub Actions) | ワークフロー |
 | translation (of a document) | 対訳 |
 | source (of a translation) | 原文 |
 
@@ -106,3 +116,11 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - Write commit messages with an imperative subject line, and a body that says why.
 - Commit as ma-chisuke, with the GitHub noreply address. The local Git settings of this clone set both.
 - Push only after the user agrees.
+
+## Releases
+
+- The version is in `Sources/nyaawn/Version.swift`. A release is the tag `v<version>` on the commit that sets it.
+- A pushed tag starts the workflow in `.github/workflows/release.yml`. It runs the tests, builds the files with `scripts/release.sh`, and makes a draft of the release. A tag is a push: push it only after the user agrees.
+- The user publishes the draft. Write its notes for the people who use the app, and say there when the cat of a directory changes.
+- Then copy `nyaawn.rb` from the release to `Formula/nyaawn.rb` in the tap, `ma-chisuke/homebrew-nyaawn`.
+- The formula and `scripts/install.sh` download a published release, and only from a public repository. To try them before that, give them the files of `scripts/release.sh`: set `NYAAWN_RELEASE_URL` to a `file://` URL of `out/release` for the script, and put the formula with such a `url` into a tap that you make with `brew tap-new` and remove again.

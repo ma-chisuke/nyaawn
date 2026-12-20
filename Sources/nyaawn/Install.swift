@@ -90,7 +90,7 @@ func runInstall(hooks: Bool?) -> Never {
     print("""
     Installed \(dest.path)
     The app is running, and it starts at each login.
-    Run this again after a build to install the new build.
+    The app and the hooks run this copy. Run `nyaawn install` again after an upgrade or a build, to replace it.
 
     """)
     // Claude Code tells the app about its sessions through hooks in its settings file.

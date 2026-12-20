@@ -259,3 +259,8 @@ extension TestsThatStartProcesses {
         #expect(isNyaawnHook(hookCommand(for: exe)))
     }
 }
+
+@Test func theVersionIsThreeNumbers() {
+    let parts = version.split(separator: ".", omittingEmptySubsequences: false)
+    #expect(parts.count == 3 && parts.allSatisfy { Int($0) != nil && String(Int($0)!) == $0 })
+}

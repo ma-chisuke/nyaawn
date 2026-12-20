@@ -22,7 +22,9 @@ nyaawn は、Claude Code のセッションごとに、画面の下にドット�
 | `.build/release/nyaawn snapshot out/snapshot.png` | 作り物の5つのセッションで、画面の下の帯を描く。 |
 | `.build/release/nyaawn film out/film.png` | セッションがすべての状態を通るあいだの1匹の猫を、コマ送りで描く。 |
 | `.build/release/nyaawn hooks` | Claude Code とつなぐための hook を表示する。`hooks add <file>` は設定ファイルに hook を書き込み、`hooks remove <file>` は外す。ファイルを指定しないと、どちらも `~/.claude/settings.json` を変える。 |
+| `.build/release/nyaawn --version` | バージョンを表示する。 |
 | `scripts/i18n.sh` | 日本語の対訳が、英語の原文に追いついているかを確かめる。 |
+| `scripts/release.sh` | リリースに置くファイルを `out/release` に作る。Apple シリコンと Intel の両方で動く実行ファイル、そのハッシュ、Homebrew の formula である。アップロードはしない。 |
 
 テストは、画面が要らないコードを確かめる。ディレクトリが受け取る猫、hook の出来事から状態への対応、hook が書く記録、ほかの Stop hook を待つ処理、設定ファイルの変更がその対象である。
 コードを変えたら、コミットの前にテストを実行する。テストで確かめられる変更には、テストを足す。
@@ -47,9 +49,11 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `Sources/nyaawn/Settings.swift` | `hooks add` と `hooks remove`。Claude Code の設定ファイルを、テキストのまま変える。 |
 | `Sources/nyaawn/Install.swift` | `install` と `uninstall`。入れた写しとログイン項目を扱う。 |
 | `Sources/nyaawn/Tools.swift` | `sheet`・`snapshot`・`film`・`demo`。 |
+| `Sources/nyaawn/Version.swift` | ビルドのバージョン。 |
 | `Tests/nyaawnTests/` | テスト。 |
 | `docs/` | 設計のメモと、README に載せる画像。 |
-| `scripts/` | このリポジトリのチェック。 |
+| `scripts/` | このリポジトリのチェック、リリースのビルド、`install.sh`。`install.sh` は、ユーザーが Homebrew なしで入れるときに実行する。 |
+| `.github/workflows/` | リリースをビルドするワークフロー。 |
 | `out/` | 作業中に描いた画像。Git は無視する。 |
 
 ## 決まり
@@ -98,6 +102,12 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | socket | ソケット |
 | subagent, background task | サブエージェント、バックグラウンドのタスク |
 | issue (on GitHub) | issue |
+| release, release notes, draft (of a release) | リリース、リリースノート、下書き |
+| tap, formula (of Homebrew) | tap、formula |
+| ad-hoc signature, notarization | アドホック署名、公証 |
+| quarantine attribute | 検疫の属性 |
+| app bundle | アプリバンドル |
+| workflow (of GitHub Actions) | ワークフロー |
 | translation (of a document) | 対訳 |
 | source (of a translation) | 原文 |
 
@@ -107,4 +117,12 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - コミットの作成者は ma-chisuke で、メールアドレスは GitHub の noreply のものにする。このクローンのローカルの Git の設定で、どちらも設定してある。
 - push は、ユーザーの了承を得てからにする。
 
-<!-- i18n-source: AGENTS.md sha256:ab5801a4631e73319249d6ffd9d861d64086de49c999f336f2e834bbcdb8d2a4 -->
+## リリース
+
+- バージョンは `Sources/nyaawn/Version.swift` にある。リリースは、そのバージョンにしたコミットに付けるタグ `v<version>` である。
+- タグを push すると、`.github/workflows/release.yml` のワークフローが動く。ワークフローは、テストを実行し、`scripts/release.sh` でファイルを作り、リリースの下書きを作る。タグも push なので、ユーザーの了承を得てから push する。
+- 下書きを公開するのはユーザーである。リリースノートは、アプリを使う人に向けて書く。ディレクトリの猫が変わるときは、そこに書く。
+- そのあと、リリースの `nyaawn.rb` を、tap（`ma-chisuke/homebrew-nyaawn`）の `Formula/nyaawn.rb` に写す。
+- formula と `scripts/install.sh` がダウンロードできるのは、公開リポジトリの、公開したリリースだけである。その前に試すには、`scripts/release.sh` が作ったファイルを渡す。スクリプトには、`NYAAWN_RELEASE_URL` に `out/release` の `file://` の URL を設定する。formula は、`url` をそのような URL にして、`brew tap-new` で作った tap に置き、試したあとで tap を消す。
+
+<!-- i18n-source: AGENTS.md sha256:465dc2394a4d8dffbf7559bd8cb0d29feee04305ab27f8cc79ba650aed039b50 -->

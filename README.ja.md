@@ -29,21 +29,43 @@ tmux や herdr を使っていればペインも選び、iTerm2 や Terminal で
 > [!NOTE]
 > nyaawn は最初の版である。作者の Mac では本物の Claude Code のセッションで動いているが、ほかの環境ではまだ動かしていない。
 
-## 動かす
+## 入れる
 
-Swift 5.9 以降（Xcode のコマンドラインツールでよい）と macOS 13 以降が要る。
+nyaawn は、macOS 13 以降の、Apple シリコンの Mac と Intel の Mac で動く。
+
+[Homebrew](https://brew.sh) で入れる。
 
 ```sh
-swift build -c release
-.build/release/nyaawn install  # ビルドを入れてアプリを起動し、ログインのたびに起動するようにする。Claude Code とつなぐかも尋ねる
-.build/release/nyaawn demo     # 作り物のセッションで約1分、猫を出す
+brew install ma-chisuke/nyaawn/nyaawn
+nyaawn install  # アプリを起動し、ログインのたびに起動するようにする。Claude Code とつなぐかも尋ねる
+nyaawn demo     # 作り物のセッションで約1分、猫を出す
+```
+
+Homebrew を使わないときは、次のスクリプトが最新のリリースをダウンロードし、そこから `nyaawn install` を実行する。
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ma-chisuke/nyaawn/main/scripts/install.sh | sh
 ```
 
 アプリは Dock にアイコンを出さない。
 `nyaawn install` は、実行ファイルを `~/Library/Application Support/nyaawn/bin/nyaawn` に写し、LaunchAgent を足す。LaunchAgent は、ログインのたびと、アプリが異常終了したあとに、アプリを起動する。
-ビルドし直したら、もう一度実行して新しいビルドを入れる。
-`nyaawn uninstall` は、アプリを止めて、この2つを消す。hook も外すかどうかを尋ねる。
+アプリと hook は、この写しを実行する。そのため、`brew upgrade nyaawn` のあとには、もう一度 `nyaawn install` を実行する。Homebrew を使わないときは、スクリプトをもう一度実行すると新しい版になる。
+`nyaawn uninstall` は、アプリを止めて、この2つを消す。hook も外すかどうかを尋ねる。`brew uninstall nyaawn` の前に実行する。
 
+スクリプトは、`nyaawn` を `PATH` に置かない。このページの `nyaawn` は、写しのパス `~/Library/Application\ Support/nyaawn/bin/nyaawn` に読み替えて実行する。
+
+入れるときは、この2つの方法のどちらかを使い、リリースをブラウザでダウンロードしない。実行ファイルは Apple の公証を受けておらず、macOS は、ブラウザがダウンロードしたそのようなファイルの実行を止める。
+
+### ソースからビルドする
+
+Swift 5.9 以降が要る。Xcode のコマンドラインツールでよい。
+
+```sh
+swift build -c release
+.build/release/nyaawn install  # ビルドを入れる
+```
+
+ビルドし直したら、もう一度 `install` を実行して新しいビルドを入れる。
 入れずにビルドを試すには `.build/release/nyaawn` を実行し、Ctrl-C で止める。
 
 ## Claude Code とつなぐ
@@ -52,13 +74,13 @@ Claude Code は、設定ファイル（`~/.claude/settings.json`）の hook を�
 `nyaawn install` は、hook を足すかどうかを尋ねる。自分で足したり外したりもできる。
 
 ```sh
-.build/release/nyaawn hooks add     # 設定ファイルに hook を足す。
-.build/release/nyaawn hooks remove  # 足した hook を外す。
-.build/release/nyaawn hooks         # 表示だけする。手で足すときに使う。
+nyaawn hooks add     # 設定ファイルに hook を足す。
+nyaawn hooks remove  # 足した hook を外す。
+nyaawn hooks         # 表示だけする。手で足すときに使う。
 ```
 
 hook が入ると、すべてのセッションの出来事が猫に届く。
-hook は入れた写しを実行するので、あとでビルドし直しても、それを入れるまで hook は変わらない。
+hook は入れた写しを実行するので、新しい版やビルドがあっても、もう一度 `nyaawn install` を実行するまで hook の動きは変わらない。
 
 `hooks add` は、ファイルのほかの部分を変えない。キーの順番と書式はそのままで、hook はそれぞれの出来事の最後に足す。そのため、差分には足した行だけが出る。
 `hooks remove` は、その hook だけを外す。ファイルは足す前の内容に戻る。
@@ -92,4 +114,4 @@ JSON として読めないファイルには手を付けない。
 
 [MIT](LICENSE)
 
-<!-- i18n-source: README.md sha256:ef9cd5fca83233631b73d53fcdefe1b1c6f7ac9ca615795f10e43f963ec879d8 -->
+<!-- i18n-source: README.md sha256:7413464fb6f3aa6d61ead8d4fb011fc8441827c0be72d01e85dad2d26516cbbd -->

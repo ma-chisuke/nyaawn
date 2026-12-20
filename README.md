@@ -29,21 +29,43 @@ With tmux or herdr it also selects the pane, and with iTerm2 or Terminal the tab
 > [!NOTE]
 > nyaawn is at its first version. It runs with real Claude Code sessions on its author's Mac, and nowhere else yet.
 
-## Run it
+## Install it
 
-You need Swift 5.9 or later (the Xcode Command Line Tools are enough) and macOS 13 or later.
+nyaawn runs on macOS 13 or later, on Apple silicon and on Intel.
+
+With [Homebrew](https://brew.sh):
 
 ```sh
-swift build -c release
-.build/release/nyaawn install  # Install the build, start the app, start it at each login, and offer to connect Claude Code.
-.build/release/nyaawn demo     # Show cats for made-up sessions for about a minute.
+brew install ma-chisuke/nyaawn/nyaawn
+nyaawn install  # Start the app, start it at each login, and offer to connect Claude Code.
+nyaawn demo     # Show cats for made-up sessions for about a minute.
+```
+
+Without Homebrew, a script downloads the latest release and runs `nyaawn install` from it:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ma-chisuke/nyaawn/main/scripts/install.sh | sh
 ```
 
 The app has no Dock icon.
 `nyaawn install` copies the executable to `~/Library/Application Support/nyaawn/bin/nyaawn` and adds a launch agent, which starts the app at each login and again after a crash.
-Run it again after a build to install the new build.
-`nyaawn uninstall` stops the app and removes both. It asks whether to remove the hooks too.
+The app and the hooks run that copy. So after `brew upgrade nyaawn`, run `nyaawn install` again. Without Homebrew, run the script again to upgrade.
+`nyaawn uninstall` stops the app and removes both. It asks whether to remove the hooks too. Run it before `brew uninstall nyaawn`.
 
+The script does not put `nyaawn` on your `PATH`. Where this page says `nyaawn`, run the copy by its path: `~/Library/Application\ Support/nyaawn/bin/nyaawn`.
+
+Take one of these two ways, and do not download the release with a browser. The executable is not notarized by Apple, and macOS blocks such a file when a browser downloaded it.
+
+### Build it from source
+
+You need Swift 5.9 or later. The Xcode Command Line Tools are enough.
+
+```sh
+swift build -c release
+.build/release/nyaawn install  # Install the build.
+```
+
+Run `install` again after a build to install the new build.
 To try a build without installing it, run `.build/release/nyaawn`, and stop it with Ctrl-C.
 
 ## Connect Claude Code
@@ -52,13 +74,13 @@ Claude Code tells nyaawn about its sessions through hooks in its settings file (
 `nyaawn install` asks whether to add them. You can also add and remove them yourself:
 
 ```sh
-.build/release/nyaawn hooks add     # Add the hooks to the settings file.
-.build/release/nyaawn hooks remove  # Remove them again.
-.build/release/nyaawn hooks         # Only print them, to add them by hand.
+nyaawn hooks add     # Add the hooks to the settings file.
+nyaawn hooks remove  # Remove them again.
+nyaawn hooks         # Only print them, to add them by hand.
 ```
 
 Once the hooks are there, the events of every session reach the cats.
-The hooks run the installed copy, so a later build does not change them until you install it.
+The hooks run the installed copy, so a newer version or build does not change what they do until you run `nyaawn install` again.
 
 `hooks add` changes nothing else in the file. It keeps the order of your keys and your formatting, and adds its hooks at the end of each event, so a diff shows only added lines.
 `hooks remove` takes out exactly those hooks, which gives back the file as it was.

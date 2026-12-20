@@ -4,7 +4,7 @@ let usage = """
 usage: nyaawn [command]
 
   (none)            start the app (a cat appears for each Claude Code session)
-  install           copy this build to Application Support, start it, and start it at each login;
+  install           copy this executable to Application Support, start it, and start it at each login;
                     it asks before it adds the hooks (--hooks: add them, --no-hooks: do not)
   uninstall         stop the app, and remove the copy and the login item;
                     it asks before it removes the hooks (--hooks: remove them, --no-hooks: do not)
@@ -20,6 +20,7 @@ usage: nyaawn [command]
   sheet <out.png>   draw all coats and poses into an image
   snapshot <out.png> draw how the strip at the bottom of the screen looks
   film <out.png>    draw one cat frame by frame, as its session goes through every state
+  --version         print the version
 """
 
 let args = CommandLine.arguments
@@ -39,6 +40,7 @@ case "focus":
 case "sheet": makeSheet(args.count > 2 ? args[2] : "sheet.png")
 case "snapshot": makeSnapshot(args.count > 2 ? args[2] : "snapshot.png")
 case "film": makeFilm(args.count > 2 ? args[2] : "film.png")
+case "-v", "--version", "version": print("nyaawn \(version)")
 case "-h", "--help", "help": print(usage)
 default:
     print(usage)

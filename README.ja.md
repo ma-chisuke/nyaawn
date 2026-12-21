@@ -68,6 +68,8 @@ nyaawn install  # アプリと hook が実行する写しを差し替える
 
 Homebrew を使わないときは、スクリプトをもう一度実行する。
 
+更新したあとは、次のログインのときに、macOS が「バックグラウンド項目が追加されました」という通知をもう1回出す。
+
 ### アンインストール
 
 ```sh
@@ -135,4 +137,4 @@ JSON として読めないファイルには手を付けない。
 
 [MIT](LICENSE)
 
-<!-- i18n-source: README.md sha256:8d7ec7fb48a8f74374eebed53d325f256368e5182817216a3cb24a67daea338e -->
+<!-- i18n-source: README.md sha256:5b0df2351ac9dcd831aab317877754d0303e9f19d29b0600895de430d2029d7b -->

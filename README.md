@@ -68,6 +68,8 @@ nyaawn install  # Replace the copy that the app and the hooks run.
 
 Without Homebrew, run the script again.
 
+After an upgrade, macOS shows the notice "Background Items Added" once more, at your next login.
+
 ### Uninstall
 
 ```sh

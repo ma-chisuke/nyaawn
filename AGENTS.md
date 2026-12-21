@@ -55,6 +55,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `docs/` | The design notes, and the images in the READMEs. |
 | `scripts/` | Checks of this repository, the build of a release, and `install.sh`, which users run to install without Homebrew. |
 | `.github/workflows/` | The workflow that runs the tests on every pull request, and the one that builds a release. |
+| `.github/dependabot.yml` | The setting that makes Dependabot open a pull request when an action in a workflow has a newer version. |
 | `SECURITY.md` | How to report a vulnerability, and what the app touches. Change it when the app touches something else. |
 | `out/` | Images that you draw while you work. Git ignores it. |
 

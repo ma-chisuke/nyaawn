@@ -1,0 +1,11 @@
+# The workflows name each action by a commit, so that nothing moves it under them. That also keeps it at
+# an old version. Dependabot opens a pull request when an action has a newer one, and the tests run on it.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Leave a new version alone for a week: a bad one is usually found and withdrawn in that time.
+    cooldown:
+      default-days: 7

@@ -55,6 +55,7 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 | `docs/` | 設計のメモと、README に載せる画像。 |
 | `scripts/` | このリポジトリのチェック、リリースのビルド、`install.sh`。`install.sh` は、ユーザーが Homebrew なしで入れるときに実行する。 |
 | `.github/workflows/` | プルリクエストのたびにテストを実行するワークフローと、リリースをビルドするワークフロー。 |
+| `.github/dependabot.yml` | ワークフローの Action に新しいバージョンが出たとき、Dependabot にプルリクエストを出させる設定。 |
 | `SECURITY.md` | 脆弱性の報告の方法と、アプリが触れるもの。アプリが触れるものが変わったら、ここも変える。 |
 | `out/` | 作業中に描いた画像。Git は無視する。 |
 
@@ -142,4 +143,4 @@ echo '{"session_id":"test-1","hook_event_name":"SessionEnd"}' | .build/release/n
 - そのあと、リリースの `nyaawn.rb` を、tap（`ma-chisuke/homebrew-nyaawn`）の `Formula/nyaawn.rb` に写す。
 - formula と `scripts/install.sh` がダウンロードできるのは、公開リポジトリの、公開したリリースだけである。その前に試すには、`scripts/release.sh` が作ったファイルを渡す。スクリプトには、`NYAAWN_RELEASE_URL` に `out/release` の `file://` の URL を設定する。formula は、`url` をそのような URL にして、`brew tap-new` で作った tap に置き、試したあとで tap を消す。
 
-<!-- i18n-source: AGENTS.md sha256:e2b9a2457381718fe9b5d44c87f15855713bec4ba1224ff52199e9c1a615d2ad -->
+<!-- i18n-source: AGENTS.md sha256:d2abb188051c82498e0c593282dadcf4677638373ebaccc83960feb34da62b1e -->

@@ -13,6 +13,7 @@ Each cat acts out what its session is doing.
 | is working | types on a laptop |
 | asks for permission or for an answer | meows under a "!" bubble, with the name of the repository |
 | has a tool call that fails | bristles |
+| stops at an error, such as a server error or a login that has run out | bristles, then meows under the "!" bubble |
 | compacts its context | coughs up a hairball |
 | stops at a usage limit | waits under an hourglass bubble, with the name of the repository |
 | finishes a response | stretches and yawns, then sits under a check-mark bubble, with the name of the repository |

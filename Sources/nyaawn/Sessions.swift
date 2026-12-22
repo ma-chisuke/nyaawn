@@ -267,7 +267,9 @@ func nextState(event: String, input: [String: Any], previous: SessionState?) -> 
     case "Stop":
         return waitsForSubagent(input) ? .working : .done
     case "StopFailure":
-        return isLimit(input) ? .limited : .done
+        // Any other error leaves the turn unfinished until the user does something: tries again, logs in, or pays.
+        // So it calls the user, as a question does. A check mark would say that the answer is there.
+        return isLimit(input) ? .limited : .waiting
     case "Interrupt":
         return .idle
     default:

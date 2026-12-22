@@ -12,7 +12,7 @@ import Testing
     ("PermissionRequest", .waiting),
     ("Elicitation", .waiting),
     ("Stop", .done),
-    ("StopFailure", .done),
+    ("StopFailure", .waiting),
     ("Interrupt", .idle),
 ])
 func anEventSetsTheState(event: String, state: SessionState) {
@@ -49,8 +49,8 @@ func anEventSetsTheState(event: String, state: SessionState) {
     var ended = subagent
     ended["status"] = "completed"
     #expect(stop([ended]) == .done)
-    // A failure is the user's turn, whatever still runs.
-    #expect(nextState(event: "StopFailure", input: ["background_tasks": [subagent]], previous: .working) == .done)
+    // A failure calls the user, whatever still runs.
+    #expect(nextState(event: "StopFailure", input: ["background_tasks": [subagent]], previous: .working) == .waiting)
     // An input in a shape that is not known is done, as before.
     #expect(nextState(event: "Stop", input: ["background_tasks": "none"], previous: .working) == .done)
 }
@@ -121,13 +121,21 @@ let earlier = SessionRecord(session_id: "s1", cwd: "/work/site", state: .working
     #expect(idle.state == .limited)
     let resumed = try #require(nextRecord(input: event("UserPromptSubmit"), previous: idle, now: 9000) { 7 })
     #expect(resumed.state == .working)
-    // Any other error ends the turn as before: the cat bristles, and the session counts as done.
+}
+
+@Test func anyOtherErrorThatEndsATurnCallsTheUser() throws {
+    // The turn is not finished, and it goes on only when the user does something. The cat bristles, and then calls.
     for error in ["server_error", "authentication_failed", "billing_error", "max_output_tokens", "model_not_found", "unknown"] {
         let failed = try #require(nextRecord(input: event("StopFailure", ["error": error]), previous: earlier, now: 200) { 7 })
-        #expect(failed.state == .done && failed.flash == 200)
+        #expect(failed.state == .waiting && failed.flash == 200)
     }
     let plain = try #require(nextRecord(input: event("StopFailure"), previous: earlier, now: 200) { 7 })
-    #expect(plain.state == .done && plain.flash == 200)
+    #expect(plain.state == .waiting && plain.flash == 200)
+    // The notification that the session is idle leaves the call, and the next prompt ends it.
+    let idle = try #require(nextRecord(input: event("Notification", ["notification_type": "idle_prompt"]), previous: plain, now: 260) { 7 })
+    #expect(idle.state == .waiting)
+    let retried = try #require(nextRecord(input: event("UserPromptSubmit"), previous: idle, now: 300) { 7 })
+    #expect(retried.state == .working)
 }
 
 @Test func aCompactionMarksItsTimeAndKeepsTheState() throws {

@@ -160,6 +160,7 @@ func makeFilm(_ path: String) {
     let steps: [(String, SessionState, Character, Int)] = [
         ("idle", .idle, "-", 1), ("idle, after three minutes", .idle, "z", 1), ("working", .working, "-", 4), ("waiting", .waiting, "-", 1),
         ("working, after a failure", .working, "f", 1), ("working, after a compaction", .working, "c", 2),
+        ("waiting, after an error that ended the turn", .waiting, "f", 1),
         ("done", .done, "-", 1), ("done, after a compaction", .done, "c", 2), ("done, after ten minutes", .done, "z", 1),
         ("stopped at a limit", .limited, "-", 2),
     ]
